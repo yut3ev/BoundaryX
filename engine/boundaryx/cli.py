@@ -1,5 +1,6 @@
 import argparse
 import logging
+import os
 from pathlib import Path
 import signal
 import sys
@@ -75,6 +76,7 @@ def main() -> None:
     parser.add_argument("--data-dir", type=str, default=None, help="Custom application data directory")
     parser.add_argument("--migrate", action="store_true", help="Run database migrations and exit")
     parser.add_argument("--ping", action="store_true", help="Quick self-check and exit")
+    parser.add_argument("--encrypted-db", action="store_true", help="Use SQLCipher with an OS-keyring-managed database key")
 
     args = parser.parse_args()
 
@@ -85,7 +87,12 @@ def main() -> None:
     logger.info("Initializing BoundaryX Engine with data dir: %s", data_dir)
 
     db_path = data_dir / "boundaryx.db"
-    db = Database(db_path)
+    use_encrypted_db = args.encrypted_db or os.environ.get("BOUNDARYX_ENCRYPT_DATABASE") == "1"
+    if use_encrypted_db:
+        db = Database.open_encrypted_with_keyring(db_path)
+        logger.info("Opened encrypted SQLCipher database using OS keyring")
+    else:
+        db = Database(db_path)
 
     # Migrations
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
