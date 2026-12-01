@@ -209,9 +209,9 @@ def test_subfinder_canonicalizes_targets_and_rejects_ip_literals():
 def test_subfinder_parser_rejects_invalid_hosts_and_deduplicates():
     adapter = SubfinderAdapter(custom_path="/fake/path/subfinder")
     parsed = adapter.parse_output(
-        '{"host":"API.Example.com.","source":"one"}\\n'
-        '{"host":"api.example.com","source":"two"}\\n'
-        '{"host":"bad host !","source":"invalid"}\\n'
+        '{"host":"API.Example.com.","source":"one"}\n'
+        '{"host":"api.example.com","source":"two"}\n'
+        '{"host":"bad host !","source":"invalid"}\n'
         '{"host":"192.0.2.1","source":"ip"}',
         "",
     )
