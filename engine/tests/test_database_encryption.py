@@ -79,6 +79,10 @@ def test_database_key_is_created_and_reused_in_os_keyring(tmp_path: Path, monkey
         def set_password(cls, service, account, value):
             cls.values[(service, account)] = value
 
+        @staticmethod
+        def get_keyring():
+            return object()
+
     monkeypatch.setitem(sys.modules, "keyring", FakeKeyring)
     db_path = tmp_path / "keyring.db"
     first = Database.load_or_create_keyring_key(db_path)
