@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from boundaryx.domain.enums import FindingStatus, MatcherType, ScopeRuleType
+from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
 from boundaryx.domain.models import Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
 from boundaryx.scope.guard import ScopeGuard
@@ -58,6 +58,7 @@ class CommandDispatcher:
             "scope.evaluate": self._cmd_scope_evaluate,
             "assets.list": self._cmd_assets_list,
             "jobs.list": self._cmd_jobs_list,
+            "jobs.preflight": self._cmd_jobs_preflight,
             "jobs.get": self._cmd_jobs_get,
             "jobs.list_events": self._cmd_jobs_list_events,
             "findings.list": self._cmd_findings_list,
@@ -202,6 +203,102 @@ class CommandDispatcher:
             raise IPCError("INVALID_ARGUMENTS", "program_id is required")
         jobs = self.job_repo.list_by_program(pid)
         return [j.model_dump() for j in jobs]
+
+
+    def _cmd_jobs_preflight(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Persist a no-network scope preflight job; this command never launches tools."""
+        program_id = payload.get("program_id")
+        raw_targets = payload.get("targets")
+        if not isinstance(program_id, str) or not program_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if self.program_repo.get(program_id) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        if not isinstance(raw_targets, list) or not raw_targets:
+            raise IPCError("INVALID_ARGUMENTS", "targets must be a non-empty array")
+        if len(raw_targets) > 100:
+            raise IPCError("INVALID_ARGUMENTS", "At most 100 targets may be checked per preflight")
+        targets = []
+        seen = set()
+        for target in raw_targets:
+            if not isinstance(target, str) or not target.strip() or len(target) > 2048:
+                raise IPCError("INVALID_ARGUMENTS", "Each target must be a non-empty string of at most 2048 characters")
+            clean = target.strip()
+            if any(ord(char) < 32 for char in clean):
+                raise IPCError("INVALID_ARGUMENTS", "Targets must not contain control characters")
+            if clean not in seen:
+                targets.append(clean)
+                seen.add(clean)
+        if not targets:
+            raise IPCError("INVALID_ARGUMENTS", "At least one unique target is required")
+
+        rules = self.scope_repo.list_by_program(program_id)
+        job = Job(
+            program_id=program_id,
+            job_type=JobType.SCOPE_PREFLIGHT,
+            status=JobStatus.QUEUED,
+            config_json={"mode": "no_network_scope_preflight", "target_count": len(targets)},
+            scope_snapshot_json={"rules": [rule.model_dump() for rule in rules]},
+        )
+        self.job_repo.create(job)
+        self.job_repo.record_event(JobEvent(
+            job_id=job.id,
+            level="info",
+            event_type="PREFLIGHT_STARTED",
+            message_safe="Scope-only preflight started; no network requests or external tools will be launched",
+            details_redacted_json={"target_count": len(targets), "scope_rule_count": len(rules)},
+        ))
+        self.job_repo.update_status(job.id, JobStatus.VALIDATING_SCOPE)
+        guard = ScopeGuard(rules)
+        allowed = 0
+        denied = 0
+        for target in targets:
+            decision = guard.evaluate(target)
+            if decision.is_in_scope:
+                allowed += 1
+            else:
+                denied += 1
+                self.job_repo.record_event(JobEvent(
+                    job_id=job.id,
+                    level="warning",
+                    event_type="SCOPE_DENIAL",
+                    message_safe="A submitted target was rejected by the scope guard",
+                    details_redacted_json={
+                        "canonical_host": decision.canonical_host,
+                        "denial_reason": decision.denial_reason or "No matching inclusion rule",
+                    },
+                ))
+        summary = {
+            "mode": "no_network_scope_preflight",
+            "targets_checked": len(targets),
+            "in_scope_count": allowed,
+            "out_of_scope_count": denied,
+            "network_requests": 0,
+            "tools_launched": 0,
+        }
+        if allowed:
+            final_status = JobStatus.COMPLETED
+            error_code = None
+            event_level = "info"
+            event_type = "PREFLIGHT_FINISHED"
+            message = "Scope preflight completed; no network activity was performed"
+        else:
+            final_status = JobStatus.FAILED
+            error_code = "NO_IN_SCOPE_TARGETS"
+            event_level = "error"
+            event_type = "PREFLIGHT_DENIED"
+            message = "Preflight denied: none of the submitted targets matched the program scope"
+        self.job_repo.update_status(job.id, final_status, error_code=error_code, summary=summary)
+        self.job_repo.record_event(JobEvent(
+            job_id=job.id,
+            level=event_level,
+            event_type=event_type,
+            message_safe=message,
+            details_redacted_json=summary,
+        ))
+        completed = self.job_repo.get(job.id)
+        if completed is None:
+            raise IPCError("INTERNAL_ERROR", "Preflight job was not persisted")
+        return completed.model_dump()
 
     def _cmd_jobs_get(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         jid = payload.get("job_id")

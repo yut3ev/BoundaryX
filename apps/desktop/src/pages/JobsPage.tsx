@@ -9,13 +9,48 @@ interface JobsPageProps {
   onRefreshJobs: () => void;
 }
 
-export const JobsPage: React.FC<JobsPageProps> = ({ jobs }) => {
+export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs }) => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [jobEvents, setJobEvents] = useState<JobEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+  const [preflightTargets, setPreflightTargets] = useState("");
+  const [preflightBusy, setPreflightBusy] = useState(false);
+  const [preflightError, setPreflightError] = useState<string | null>(null);
+  const [preflightNotice, setPreflightNotice] = useState<string | null>(null);
 
   const selectedJobId = selectedJob?.id;
+
+  const handleScopePreflight = async () => {
+    if (!program?.id || preflightBusy) return;
+    const targets = preflightTargets.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);
+    if (targets.length === 0) {
+      setPreflightError("Enter at least one target, one per line.");
+      return;
+    }
+    setPreflightBusy(true);
+    setPreflightError(null);
+    setPreflightNotice(null);
+    try {
+      const job = await ipc.sendCommand<Job>("jobs.preflight", {
+        program_id: program.id,
+        targets,
+      });
+      setSelectedJob(job);
+      setPreflightTargets("");
+      setPreflightNotice(
+        job.status === "completed"
+          ? `Preflight completed: ${job.summary_json.in_scope_count} in-scope, ${job.summary_json.out_of_scope_count} denied. No network requests were made.`
+          : "Preflight denied: no submitted targets matched the configured scope.",
+      );
+      onRefreshJobs();
+    } catch (error) {
+      setPreflightError(error instanceof Error ? error.message : "Unable to run scope preflight.");
+    } finally {
+      setPreflightBusy(false);
+    }
+  };
+
 
   useEffect(() => {
     if (!selectedJobId) {
@@ -62,6 +97,30 @@ export const JobsPage: React.FC<JobsPageProps> = ({ jobs }) => {
         </button>
       </div>
 
+      <div className="card" style={{ marginBottom: "1.25rem" }}>
+        <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.5rem" }}>Scope Preflight (No Network Activity)</h3>
+        <p style={{ color: "var(--text-secondary)", fontSize: "0.8rem", marginBottom: "0.75rem" }}>
+          Check targets against this program's saved scope rules. This creates a persisted job and event trail but never launches scanners or sends network requests.
+        </p>
+        <textarea
+          className="form-input"
+          rows={4}
+          placeholder={"example.com\\napi.example.com\\nhttps://staging.example.com"}
+          value={preflightTargets}
+          onChange={(event) => setPreflightTargets(event.target.value)}
+          disabled={!program || preflightBusy}
+          aria-label="Targets for scope preflight"
+          style={{ width: "100%", resize: "vertical", marginBottom: "0.75rem" }}
+        />
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem" }}>
+          <button className="btn btn-primary" onClick={handleScopePreflight} disabled={!program || preflightBusy || !preflightTargets.trim()}>
+            {preflightBusy ? "Checking scope…" : "Run Scope Preflight"}
+          </button>
+          {!program && <span style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>Select a program first.</span>}
+        </div>
+        {preflightError && <div className="notice notice-warning" role="alert" style={{ marginTop: "0.75rem" }}>{preflightError}</div>}
+        {preflightNotice && <div className="notice notice-info" role="status" style={{ marginTop: "0.75rem" }}>{preflightNotice}</div>}
+      </div>
       <div className="notice notice-warning">
         Job history and recorded events are available. New job creation and cancellation remain disabled until the engine exposes a fully integrated, scope-checked execution workflow.
       </div>

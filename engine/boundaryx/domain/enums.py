@@ -39,6 +39,7 @@ class JobType(str, Enum):
     FUZZING = "fuzzing"
     IMPORT = "import"
     VERIFICATION = "verification"
+    SCOPE_PREFLIGHT = "scope_preflight"
 
 
 class JobStatus(str, Enum):
