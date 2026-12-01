@@ -46,21 +46,26 @@ class Database:
         self._init_connection()
 
     def _init_connection(self) -> None:
-        self._connection = self._driver.connect(
+        connection = self._driver.connect(
             str(self.db_path),
             timeout=30.0,
             check_same_thread=False,
             isolation_level=None,
         )
-        self._connection.row_factory = self._driver.Row
-        if self._encryption_key is not None:
-            _apply_sqlcipher_key(self._connection, self._encryption_key)
-            # Force a read now so a wrong key or plaintext file fails at startup.
-            self._connection.execute("SELECT count(*) FROM sqlite_master;").fetchone()
-        with self._connection:
-            self._connection.execute("PRAGMA foreign_keys = ON;")
-            self._connection.execute("PRAGMA journal_mode = WAL;")
-            self._connection.execute("PRAGMA synchronous = NORMAL;")
+        try:
+            connection.row_factory = self._driver.Row
+            if self._encryption_key is not None:
+                _apply_sqlcipher_key(connection, self._encryption_key)
+                # Force a read now so a wrong key or plaintext file fails at startup.
+                connection.execute("SELECT count(*) FROM sqlite_master;").fetchone()
+            with connection:
+                connection.execute("PRAGMA foreign_keys = ON;")
+                connection.execute("PRAGMA journal_mode = WAL;")
+                connection.execute("PRAGMA synchronous = NORMAL;")
+        except Exception:
+            connection.close()
+            raise
+        self._connection = connection
 
     @property
     def is_encrypted(self) -> bool:
