@@ -10,7 +10,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 
-ACTIVE_NETWORK_CLASSES = frozenset({"active_dns", "active_http", "active_network"})
 PASSIVE_NETWORK_CLASSES = frozenset({"passive", "provider_dependent_passive", "passive_provider_dependent", "local_test"})
 
 
@@ -23,9 +22,6 @@ class EgressDecision:
 
 class NetworkEgressPolicy:
     """Conservative policy gate; active traffic is denied without real isolation."""
-
-    def __init__(self) -> None:
-        pass
 
     def evaluate(self, network_activity: str | None) -> EgressDecision:
         activity = (network_activity or "unspecified").strip().lower()
