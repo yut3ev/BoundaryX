@@ -30,6 +30,8 @@ def get_default_data_dir() -> Path:
 
     data_dir = base / "BoundaryX"
     data_dir.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(data_dir, 0o700)
     return data_dir
 
 
