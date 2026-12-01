@@ -81,7 +81,13 @@ try {
     }]));
   });
   await functionalPage.goto(baseURL, { waitUntil: "networkidle" });
+  await functionalPage.getByText("passive_discovery").waitFor();
   if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
+  await functionalPage.locator("aside.sidebar nav button").nth(3).click();
+  const cancelButtons = functionalPage.getByRole("button", { name: /^Cancel$/ });
+  if (await cancelButtons.count() !== 1 || await cancelButtons.first().isEnabled()) {
+    throw new Error("Unsupported job cancellation must remain disabled in the Jobs page.");
+  }
   await functionalPage.locator("aside.sidebar nav button").nth(4).click();
   const testHar = {
     log: {
