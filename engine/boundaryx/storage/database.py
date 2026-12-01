@@ -5,6 +5,7 @@ from pathlib import Path
 import secrets
 import sqlite3
 import tempfile
+from datetime import datetime, timezone
 from typing import Any, Generator, Optional
 
 logger = logging.getLogger("boundaryx.storage")
@@ -236,6 +237,59 @@ class Database:
                 temp_path.unlink()
             raise
         return source
+
+    @staticmethod
+    def load_or_create_keyring_key(db_path: Path) -> bytes:
+        """Load or securely provision a per-database key in the OS credential manager."""
+        try:
+            import keyring
+        except ImportError as exc:
+            raise DatabaseEncryptionError(
+                "OS keyring support requires the optional 'os-keyring' extra"
+            ) from exc
+        account = __import__("hashlib").sha256(
+            str(Path(db_path).expanduser().resolve()).encode("utf-8")
+        ).hexdigest()
+        service = "BoundaryX.Database"
+        stored = keyring.get_password(service, account)
+        if stored:
+            try:
+                key = bytes.fromhex(stored)
+            except ValueError as exc:
+                raise DatabaseEncryptionError("Stored database key is malformed") from exc
+            if len(key) != 32:
+                raise DatabaseEncryptionError("Stored database key has an invalid length")
+            return key
+
+        key = secrets.token_bytes(32)
+        keyring.set_password(service, account, key.hex())
+        if keyring.get_password(service, account) != key.hex():
+            raise DatabaseEncryptionError("OS keyring did not persist the database key")
+        return key
+
+    @classmethod
+    def open_encrypted_with_keyring(cls, db_path: Path) -> "Database":
+        """
+        Open a SQLCipher database using a per-path OS-keyring key. A legacy
+        plaintext SQLite database is converted offline with a unique backup;
+        an existing non-SQLite-header file is treated as encrypted and must
+        decrypt with the existing key or startup fails without rewriting it.
+        """
+        _load_sqlcipher()
+        path = Path(db_path).expanduser().resolve()
+        key = cls.load_or_create_keyring_key(path)
+        if path.exists() and path.stat().st_size > 0:
+            with path.open("rb") as handle:
+                header = handle.read(16)
+            if header == b"SQLite format 3\\x00":
+                backup_dir = path.parent / "backups"
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+                backup_path = backup_dir / f"pre_sqlcipher_{timestamp}.db"
+                if backup_path.exists():
+                    backup_path = backup_dir / f"pre_sqlcipher_{timestamp}_{secrets.token_hex(4)}.db"
+                cls.encrypt_existing_database(path, backup_path, key)
+        return cls(path, encryption_key=key)
 
     @staticmethod
     def generate_encryption_key() -> bytes:
