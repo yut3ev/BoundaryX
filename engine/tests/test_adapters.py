@@ -136,6 +136,14 @@ def test_dnsx_adapter_builds_bounded_dns_only_command_and_parses_answers():
     assert "-d" in argv
     assert "example.com" in argv
 
+    normalized = adapter.build_argv(["https://Example.COM:443/path"], {"rate_limit": 2})
+    assert "example.com" in normalized
+    assert "https://Example.COM:443/path" not in normalized
+
+    import pytest
+    with pytest.raises(ValueError, match="IP literals"):
+        adapter.build_argv(["192.0.2.1"], {})
+
     output = """
     {"host":"example.com","a":["192.0.2.10","not-an-ip"],"aaaa":["2001:db8::1"],"cname":["edge.example.net"]}
     {"host":"example.com","a":["192.0.2.10"]}
