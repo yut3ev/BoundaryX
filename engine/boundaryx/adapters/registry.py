@@ -159,6 +159,16 @@ class ToolRegistry:
             "docs_url": tool_spec.get("docs_url"),
             "active_by_default": tool_spec.get("active_by_default", False),
             "network_activity": tool_spec.get("network_activity", "passive"),
+            # ScopeGuard validates submitted targets but is not a socket firewall.
+            "network_scope_enforcement": (
+                "preflight_only"
+                if tool_spec.get("network_activity", "passive") != "passive"
+                else "passive_provider_dependent"
+            ),
+            "egress_enforced": False,
+            "requires_external_egress_control": tool_spec.get("network_activity", "passive") in {
+                "active_dns", "active_http"
+            },
         }
 
     def list_all_tools(self) -> List[Dict[str, Any]]:
