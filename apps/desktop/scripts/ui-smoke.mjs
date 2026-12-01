@@ -80,6 +80,20 @@ try {
       id: "smoke-running-job", program_id: "smoke-program", job_type: "passive_discovery", status: "running",
       created_at: new Date().toISOString(), summary_json: { discovered_count: 0 }
     }]));
+    localStorage.setItem("boundaryx_mock_job_events", JSON.stringify([
+      {
+        id: "smoke-job-event-1", job_id: "smoke-running-job", timestamp: new Date().toISOString(),
+        level: "info", event_type: "SCOPE_VALIDATION",
+        message_safe: "Preflight completed for the in-scope test fixture",
+        details_redacted_json: { checked_targets: 1 }
+      },
+      {
+        id: "smoke-job-event-2", job_id: "smoke-running-job", timestamp: new Date().toISOString(),
+        level: "warning", event_type: "SCOPE_DENIAL",
+        message_safe: "One test target was rejected by the scope guard",
+        details_redacted_json: { rejected_targets: 1 }
+      }
+    ]));
     localStorage.setItem("boundaryx_mock_findings", JSON.stringify([{
       id: "smoke-finding",
       program_id: "smoke-program",
@@ -112,6 +126,11 @@ try {
 
   if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
   await functionalPage.locator("aside.sidebar nav button").nth(3).click();
+  await functionalPage.getByText("passive_discovery", { exact: true }).click();
+  await functionalPage.getByText("Execution Timeline (2)").waitFor();
+  await functionalPage.getByText("SCOPE VALIDATION", { exact: true }).waitFor();
+  await functionalPage.getByText("Preflight completed for the in-scope test fixture").waitFor();
+  await functionalPage.getByText("SCOPE DENIAL", { exact: true }).waitFor();
   const cancelButtons = functionalPage.getByRole("button", { name: /^Cancel$/ });
   if (await cancelButtons.count() !== 1 || await cancelButtons.first().isEnabled()) {
     throw new Error("Unsupported job cancellation must remain disabled in the Jobs page.");

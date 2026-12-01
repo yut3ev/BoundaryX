@@ -48,6 +48,16 @@ export interface Job {
   created_at: string;
 }
 
+export interface JobEvent {
+  id: string;
+  job_id: string;
+  timestamp: string;
+  level: "debug" | "info" | "warning" | "error" | string;
+  event_type: string;
+  message_safe: string;
+  details_redacted_json?: Record<string, unknown>;
+}
+
 export interface Finding {
   id: string;
   program_id: string;
@@ -120,6 +130,12 @@ class IPCClient {
     if (command === "assets.list" || command === "findings.list" || command === "jobs.list") {
       // Browser preview reads only explicitly stored local records; it never fabricates data.
       return items.filter((item: any) => item.program_id === payload.program_id) as unknown as T;
+    }
+
+    if (command === "jobs.list_events") {
+      // Event fixtures are opt-in browser-preview data, separate from the jobs collection.
+      const events = JSON.parse(localStorage.getItem("boundaryx_mock_job_events") || "[]");
+      return events.filter((event: any) => event.job_id === payload.job_id) as unknown as T;
     }
 
     if (command === "programs.create") {

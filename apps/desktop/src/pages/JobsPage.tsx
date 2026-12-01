@@ -1,6 +1,7 @@
-import React, { useState } from "react";
-import { Play, XCircle } from "lucide-react";
-import { Job, Program, ipc } from "../services/ipc";
+import React, { useEffect, useState } from "react";
+import { XCircle } from "lucide-react";
+import { Job, JobEvent, Program } from "../services/ipc";
+import { ipc } from "../services/ipc";
 
 interface JobsPageProps {
   program?: Program;
@@ -8,33 +9,44 @@ interface JobsPageProps {
   onRefreshJobs: () => void;
 }
 
-export const JobsPage: React.FC<JobsPageProps> = ({
-  program,
-  jobs,
-  onRefreshJobs,
-}) => {
-  const [showLaunchModal, setShowLaunchModal] = useState(false);
-  const [selectedTool, setSelectedTool] = useState("subfinder");
-  const [targetsInput, setTargetsInput] = useState("");
-  const [rateLimit, setRateLimit] = useState(2);
+export const JobsPage: React.FC<JobsPageProps> = ({ jobs }) => {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [jobEvents, setJobEvents] = useState<JobEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState<string | null>(null);
 
-  const handleLaunch = async () => {
-    if (!program || !targetsInput.trim()) return;
-    const rawTargets = targetsInput.split("\n").map((t) => t.trim()).filter(Boolean);
+  const selectedJobId = selectedJob?.id;
 
-    await ipc.sendCommand("jobs.create", {
-      program_id: program.id,
-      job_type: selectedTool === "subfinder" ? "subdomain_discovery" : "web_probing",
-      tool: selectedTool,
-      targets: rawTargets,
-      config: { rate_limit: rateLimit },
-    });
+  useEffect(() => {
+    if (!selectedJobId) {
+      setJobEvents([]);
+      setEventsError(null);
+      setEventsLoading(false);
+      return;
+    }
 
-    setShowLaunchModal(false);
-    setTargetsInput("");
-    onRefreshJobs();
-  };
+    let cancelled = false;
+    setJobEvents([]);
+    setEventsError(null);
+    setEventsLoading(true);
+
+    ipc.sendCommand<JobEvent[]>("jobs.list_events", { job_id: selectedJobId })
+      .then((events) => {
+        if (!cancelled) setJobEvents(Array.isArray(events) ? events : []);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setEventsError(error instanceof Error ? error.message : "Unable to load job events.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setEventsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedJobId]);
 
   return (
     <div className="page-body">
@@ -42,18 +54,19 @@ export const JobsPage: React.FC<JobsPageProps> = ({
         <div>
           <h2 style={{ fontSize: "1.4rem", fontWeight: 700 }}>Reconnaissance & Jobs</h2>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
-            Supervised recon pipelines with strict scope pre-validation, token-bucket rate limits, and child process isolation.
+            Review persisted job history, execution summaries, and the event trail recorded by the engine.
           </p>
         </div>
         <button className="btn btn-primary" disabled title="Job creation is not yet connected to the engine IPC.">
-          <Play size={16} /> Recon execution unavailable
+          Recon execution unavailable
         </button>
       </div>
 
-      <div className="notice notice-warning">Job history is available, but the desktop IPC does not yet expose job creation or cancellation. Execution controls are disabled rather than reporting a task as started when no engine job can run.</div>
+      <div className="notice notice-warning">
+        Job history and recorded events are available. New job creation and cancellation remain disabled until the engine exposes a fully integrated, scope-checked execution workflow.
+      </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: selectedJob ? "1.4fr 1fr" : "1fr", gap: "1.5rem" }}>
-        {/* Jobs Table */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -119,79 +132,94 @@ export const JobsPage: React.FC<JobsPageProps> = ({
           </table>
         </div>
 
-        {/* Selected Job Drawer */}
         {selectedJob && (
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-              <h3 style={{ fontSize: "1rem", fontWeight: 600 }}>Task Execution Summary</h3>
+              <h3 style={{ fontSize: "1rem", fontWeight: 600 }}>Task Execution Details</h3>
               <button
                 onClick={() => setSelectedJob(null)}
+                aria-label="Close job details"
                 style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
               >
                 ✕
               </button>
             </div>
-            <div style={{ fontSize: "0.85rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "1rem" }}>
               <div>
                 <label className="form-label">Task ID</label>
-                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>{selectedJob.id}</div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", overflowWrap: "anywhere" }}>{selectedJob.id}</div>
               </div>
               <div>
                 <label className="form-label">Summary Metrics</label>
-                <pre style={{ background: "var(--bg-primary)", padding: "0.5rem", borderRadius: "4px", fontSize: "0.75rem" }}>
+                <pre style={{ background: "var(--bg-primary)", padding: "0.5rem", borderRadius: "4px", fontSize: "0.75rem", overflowX: "auto" }}>
                   {JSON.stringify(selectedJob.summary_json, null, 2)}
                 </pre>
               </div>
             </div>
+
+            <div style={{ marginTop: "1.25rem" }}>
+              <h4 style={{ fontSize: "0.9rem", fontWeight: 600, marginBottom: "0.75rem" }}>
+                Execution Timeline ({jobEvents.length})
+              </h4>
+              {eventsLoading && (
+                <p style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>Loading recorded events…</p>
+              )}
+              {eventsError && (
+                <div className="notice notice-warning" role="alert">
+                  Could not load the job event history: {eventsError}
+                </div>
+              )}
+              {!eventsLoading && !eventsError && jobEvents.length === 0 && (
+                <p style={{ color: "var(--text-muted)", fontSize: "0.8rem" }}>No execution events are recorded for this job.</p>
+              )}
+              {!eventsLoading && !eventsError && jobEvents.length > 0 && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                  {jobEvents.map((event) => (
+                    <div
+                      key={event.id}
+                      style={{
+                        borderLeft: `3px solid ${
+                          event.level === "error"
+                            ? "var(--error)"
+                            : event.level === "warning"
+                            ? "var(--warning)"
+                            : "var(--border-strong)"
+                        }`,
+                        padding: "0.25rem 0 0.25rem 0.75rem",
+                        minWidth: 0,
+                      }}
+                    >
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
+                        <span className={`badge ${
+                          event.level === "error"
+                            ? "badge-high"
+                            : event.level === "warning"
+                            ? "badge-low"
+                            : "badge-unrated"
+                        }`}>{event.level}</span>
+                        <strong style={{ fontSize: "0.8rem" }}>{event.event_type.replace(/_/g, " ")}</strong>
+                        <span style={{ color: "var(--text-muted)", fontSize: "0.7rem" }}>
+                          {new Date(event.timestamp).toLocaleString()}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: "0.8rem", marginTop: "0.35rem", overflowWrap: "anywhere" }}>{event.message_safe}</p>
+                      {event.details_redacted_json && Object.keys(event.details_redacted_json).length > 0 && (
+                        <details style={{ marginTop: "0.4rem", fontSize: "0.75rem" }}>
+                          <summary style={{ cursor: "pointer", color: "var(--text-secondary)" }}>View redacted event details</summary>
+                          <pre style={{ background: "var(--bg-primary)", padding: "0.5rem", borderRadius: "4px", marginTop: "0.4rem", overflowX: "auto" }}>
+                            {JSON.stringify(event.details_redacted_json, null, 2)}
+                          </pre>
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
-
-      {/* Launch Modal */}
-      {showLaunchModal && (
-        <div className="modal-overlay" onClick={() => setShowLaunchModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginBottom: "1rem" }}>Configure & Launch Recon Task</h3>
-            <div className="form-group">
-              <label className="form-label">Select Tool</label>
-              <select className="form-input" value={selectedTool} onChange={(e) => setSelectedTool(e.target.value)}>
-                <option value="subfinder">Subfinder (Passive Subdomain Discovery)</option>
-                <option value="httpx">httpx (Web Probe & Metadata Detection)</option>
-                <option value="dnsx">dnsx (Active DNS Resolution)</option>
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Target List (One per line)</label>
-              <textarea
-                className="form-input"
-                rows={4}
-                placeholder="example.com&#10;api.example.com"
-                value={targetsInput}
-                onChange={(e) => setTargetsInput(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Rate Limit (Requests / sec): {rateLimit}</label>
-              <input
-                type="range"
-                min="1"
-                max="20"
-                value={rateLimit}
-                onChange={(e) => setRateLimit(Number(e.target.value))}
-                style={{ width: "100%" }}
-              />
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "1.5rem" }}>
-              <button className="btn btn-secondary" onClick={() => setShowLaunchModal(false)}>
-                Cancel
-              </button>
-              <button className="btn btn-primary" onClick={handleLaunch}>
-                Verify Scope & Run
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
