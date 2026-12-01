@@ -120,9 +120,9 @@ class SecretStore:
         fd, temp_name = tempfile.mkstemp(prefix=".secrets-", suffix=".tmp", dir=self.data_dir)
         temp_path = Path(temp_name)
         try:
-            if os.name != "nt":
-                os.chmod(temp_path, 0o600)
             with os.fdopen(fd, "wb") as handle:
+                if os.name != "nt":
+                    os.chmod(temp_path, 0o600)
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
