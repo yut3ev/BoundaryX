@@ -118,6 +118,9 @@ class Database:
                 _apply_sqlcipher_key(backup_conn, self._encryption_key)
             with backup_conn:
                 self.conn.backup(backup_conn, pages=100)
+            integrity = backup_conn.execute("PRAGMA integrity_check;").fetchone()
+            if not integrity or integrity[0] != "ok":
+                raise DatabaseEncryptionError("Database backup integrity check failed")
             logger.info(
                 "Database backup created successfully (encrypted=%s)",
                 self.is_encrypted,
