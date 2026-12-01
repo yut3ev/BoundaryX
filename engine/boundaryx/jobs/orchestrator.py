@@ -50,7 +50,6 @@ class JobOrchestrator:
         asset_repo: AssetRepository,
         max_concurrency: int = 3,
         event_sink: Optional[Callable[[Dict[str, Any]], None]] = None,
-        egress_enforcer: Optional[Any] = None,
     ):
         self.job_repo = job_repo
         self.scope_repo = scope_repo
