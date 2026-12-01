@@ -42,18 +42,22 @@ class GenericCliAdapter(ToolAdapter):
         }
 
     def validate_config(self, config: Dict[str, Any]) -> None:
-        pass
+        raise NotImplementedError(
+            f"{self.tool_id} has discovery metadata only; a dedicated, validated adapter "
+            "is required before execution is enabled"
+        )
 
     def build_argv(self, targets: List[str], config: Dict[str, Any]) -> List[str]:
-        bin_path = self.get_binary_path()
-        if not bin_path:
-            raise RuntimeError(f"{self.tool_id} binary not found")
-        argv = [bin_path, "-silent"]
-        argv.extend(targets)
-        return argv
+        raise NotImplementedError(
+            f"Refusing to launch {self.tool_id}: generic CLI argument construction is unsafe. "
+            "Install a dedicated adapter with tool-specific flags and scope controls."
+        )
 
     def parse_output(self, stdout: str, stderr: str) -> List[Dict[str, Any]]:
-        return [{"raw": line} for line in stdout.splitlines() if line.strip()]
+        raise NotImplementedError(
+            f"{self.tool_id} output parsing is not implemented; raw output will not be "
+            "misrepresented as normalized assets"
+        )
 
 
 class ToolRegistry:
