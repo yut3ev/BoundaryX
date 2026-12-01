@@ -219,6 +219,24 @@ class HardenedHttpClient:
             if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
                 raise ScopeDenialError(f"Unsupported or invalid URL: {current_url}")
             port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+            host_header = next(
+                (value for key, value in req_headers.items() if key.lower() == "host"),
+                None,
+            )
+            if host_header is not None:
+                try:
+                    header_parts = urllib.parse.urlsplit("//" + host_header)
+                    header_port = header_parts.port
+                except ValueError as exc:
+                    raise ScopeDenialError("Invalid Host header override") from exc
+                if (
+                    header_parts.hostname is None
+                    or header_parts.username is not None
+                    or header_parts.password is not None
+                    or header_parts.hostname.rstrip(".").lower() != parsed.hostname.rstrip(".").lower()
+                    or (header_port is not None and header_port != port)
+                ):
+                    raise ScopeDenialError("Host header override does not match the scoped request URL")
             pinned_addresses = self._resolve_pinned_addresses(parsed.hostname, port)
             opener = self._build_opener(pinned_addresses)
 
