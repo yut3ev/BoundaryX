@@ -126,7 +126,7 @@ try {
 
   if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
   await functionalPage.locator("aside.sidebar nav button").nth(3).click();
-  await functionalPage.getByText("passive_discovery", { exact: true }).click();
+  await functionalPage.locator(".data-table tbody tr").filter({ hasText: "passive_discovery" }).click();
   await functionalPage.getByText("Execution Timeline (2)").waitFor();
   await functionalPage.getByText("SCOPE VALIDATION", { exact: true }).waitFor();
   await functionalPage.getByText("Preflight completed for the in-scope test fixture").waitFor();
