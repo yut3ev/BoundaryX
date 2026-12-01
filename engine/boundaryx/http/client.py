@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import ipaddress
 import logging
+import math
 import socket
 import ssl
 from typing import Any, Dict, List, Optional
@@ -55,12 +56,27 @@ class HardenedHttpClient:
         max_response_bytes: int = 5 * 1024 * 1024,
         allow_private_networks: bool = False,
     ) -> None:
-        if timeout <= 0:
-            raise ValueError("timeout must be greater than zero")
-        if not 0 <= max_redirects <= 20:
-            raise ValueError("max_redirects must be between 0 and 20")
-        if max_response_bytes <= 0:
-            raise ValueError("max_response_bytes must be greater than zero")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("timeout must be a finite positive number")
+        if (
+            isinstance(max_redirects, bool)
+            or not isinstance(max_redirects, int)
+            or not 0 <= max_redirects <= 20
+        ):
+            raise ValueError("max_redirects must be an integer between 0 and 20")
+        if (
+            isinstance(max_response_bytes, bool)
+            or not isinstance(max_response_bytes, int)
+            or max_response_bytes <= 0
+        ):
+            raise ValueError("max_response_bytes must be a positive integer")
+        if not isinstance(allow_private_networks, bool):
+            raise ValueError("allow_private_networks must be a boolean")
 
         self.guard = ScopeGuard(scope_rules)
         self.timeout = timeout
