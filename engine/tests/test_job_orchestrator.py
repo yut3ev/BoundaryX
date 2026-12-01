@@ -153,3 +153,43 @@ def test_orchestrator_rejects_unsafe_concurrency_limits():
                 )
         finally:
             db.close()
+
+
+def test_orchestrator_blocks_active_network_adapter_without_egress_backend():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db = Database(Path(tmpdir) / "egress_test.db")
+        try:
+            migrations_dir = Path(__file__).resolve().parent.parent / "migrations"
+            MigrationRunner(db, migrations_dir).run_pending_migrations()
+            job_repo = JobRepository(db)
+            scope_repo = ScopeRuleRepository(db)
+            asset_repo = AssetRepository(db)
+            prog_repo = ProgramRepository(db)
+            prog_id = "egress-prog"
+            prog_repo.create(Program(id=prog_id, name="Egress Test"))
+            scope_repo.create(
+                ScopeRule(
+                    program_id=prog_id,
+                    rule_type=ScopeRuleType.INCLUDE,
+                    matcher_type=MatcherType.DOMAIN,
+                    pattern="example.com",
+                    wildcard=True,
+                )
+            )
+            job = Job(program_id=prog_id, job_type=JobType.SUBDOMAIN_DISCOVERY)
+            job_repo.create(job)
+            adapter = MockSubprocessAdapter()
+            adapter.capabilities = lambda: {
+                "name": "MockActiveTool",
+                "network_activity": "active_http",
+            }
+
+            status = JobOrchestrator(job_repo, scope_repo, asset_repo).run_adapter_job_sync(
+                job, adapter, ["example.com"]
+            )
+            assert status == JobStatus.FAILED
+            events = job_repo.list_events(job.id)
+            assert any(event.event_type == "EGRESS_BLOCKED" for event in events)
+            assert asset_repo.list_by_program(prog_id) == []
+        finally:
+            db.close()
