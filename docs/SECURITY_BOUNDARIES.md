@@ -11,6 +11,8 @@ This document describes what BoundaryX enforces today and what still requires ad
 
 **Important limitation:** ScopeGuard checks in the Python engine do not automatically intercept network connections made internally by third-party command-line tools. DNS resolution, crawler-discovered links, template payloads, and tool-specific redirect behavior can occur inside those tools. Until a dedicated adapter and enforceable egress boundary exist for a tool, BoundaryX refuses to execute it through the generic fallback. A future adapter must document its redirect, DNS, concurrency, rate, and scope behavior and include tests before execution is enabled.
 
+The built-in HTTP client validates hostnames before dispatch, but it does not pin a validated DNS answer to the socket connection. DNS rebinding and ambient proxy configuration therefore remain outside the guarantee of hostname-level ScopeGuard checks.
+
 For high-assurance use, run active tools in an isolated environment with an explicit outbound allowlist enforced outside the process (for example, a controlled proxy or network namespace/firewall). Application-level target validation alone is not a substitute for network egress enforcement.
 
 ## Tool support status
