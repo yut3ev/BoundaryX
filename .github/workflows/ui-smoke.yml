@@ -1,0 +1,63 @@
+name: BoundaryX Desktop UI Smoke & Screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-ui-smoke:
+    name: Desktop UI Smoke (Desktop + Mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: apps/desktop
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Build production frontend
+        working-directory: apps/desktop
+        run: npm run build
+
+      - name: Start production preview
+        working-directory: apps/desktop
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/boundaryx-vite-preview.log 2>&1 &
+          echo $! > /tmp/boundaryx-vite-preview.pid
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/boundaryx-vite-preview.log
+          exit 1
+
+      - name: Visit every page at desktop and mobile sizes
+        working-directory: apps/desktop
+        run: node scripts/ui-smoke.mjs
+
+      - name: Upload real UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boundaryx-ui-screenshots
+          path: apps/desktop/artifacts/ui/
+          if-no-files-found: warn
+          retention-days: 14
