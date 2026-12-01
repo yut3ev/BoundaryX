@@ -30,7 +30,8 @@ class MockSubprocessAdapter(ToolAdapter):
         return {"name": "MockTool", "supports_cancellation": True}
 
     def validate_config(self, config: Dict[str, Any]) -> None:
-        pass
+        if config.get("invalid"):
+            raise ValueError("invalid mock adapter configuration")
 
     def build_argv(self, targets: List[str], config: Dict[str, Any]) -> List[str]:
         script = 'import json; print(json.dumps({"host": "api.example.com", "source": "mock"})); print(json.dumps({"host": "app.example.com", "source": "mock"}))'
@@ -105,5 +106,19 @@ def test_job_orchestrator_scope_enforcement_and_execution():
             assert "SCOPE_VALIDATION" in event_types
             assert "SCOPE_DENIAL" in event_types
             assert "JOB_FINISHED" in event_types
+
+            # Invalid adapter configuration must fail before the external process starts.
+            invalid_job = Job(
+                program_id=prog_id,
+                job_type=JobType.SUBDOMAIN_DISCOVERY,
+                config_json={"invalid": True},
+            )
+            job_repo.create(invalid_job)
+            invalid_status = orchestrator.run_adapter_job_sync(
+                invalid_job, adapter, ["example.com"]
+            )
+            assert invalid_status == JobStatus.FAILED
+            invalid_events = job_repo.list_events(invalid_job.id)
+            assert any(event.event_type == "JOB_FAILED" for event in invalid_events)
         finally:
             db.close()

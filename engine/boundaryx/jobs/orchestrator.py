@@ -134,6 +134,10 @@ class JobOrchestrator:
                     self.job_repo.update_status(job.id, JobStatus.CANCELLED)
                     return JobStatus.CANCELLED
 
+                # Validate tool-specific options before launching any external process.
+                # Adapters own their config schema because CLI flags differ by tool.
+                adapter.validate_config(job.config_json)
+
                 # 2. Running Tool
                 self.job_repo.update_status(job.id, JobStatus.RUNNING)
                 self._emit_event(job.id, "info", "TOOL_STARTED", f"Executing {adapter.capabilities().get('name')}...")
