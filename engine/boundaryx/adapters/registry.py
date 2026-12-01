@@ -133,8 +133,14 @@ class ToolRegistry:
             return {"id": tool_id, "status": "unknown"}
 
         installed = adapter.detect()
+        execution_supported = not isinstance(adapter, GenericCliAdapter)
         ver = adapter.version() if installed else "not_installed"
-        healthy, message = adapter.health_check() if installed else (False, "Not installed")
+        if not installed:
+            healthy, message = False, "Not installed"
+        elif not execution_supported:
+            healthy, message = False, "Binary discovered; dedicated execution adapter is not implemented"
+        else:
+            healthy, message = adapter.health_check()
 
         return {
             "id": tool_id,
@@ -145,6 +151,7 @@ class ToolRegistry:
             "detected_version": ver,
             "is_healthy": healthy,
             "health_message": message,
+            "execution_supported": execution_supported,
             "official_homepage": tool_spec.get("official_homepage"),
             "docs_url": tool_spec.get("docs_url"),
             "active_by_default": tool_spec.get("active_by_default", False),
