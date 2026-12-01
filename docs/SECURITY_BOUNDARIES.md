@@ -4,7 +4,7 @@ This document describes what BoundaryX enforces today and what still requires ad
 
 ## Scope enforcement
 
-- The engine evaluates every supplied job target against the program's include/exclude rules before launching an adapter.
+- The engine evaluates every supplied job target against the program's include/exclude rules before launching an adapter. This is a preflight decision, not packet-level or socket-level enforcement.
 - Parsed output is evaluated again before it is persisted as an asset. Out-of-scope observations may be retained with an out-of-scope status for auditability; they are not authorization to interact with that asset.
 - The built-in `HardenedHttpClient` checks the initial URL and every redirect hop, limits response bodies, and applies TLS certificate verification by default.
 - The ProjectDiscovery HTTPx adapter disables redirect following and applies a validated per-second rate limit.
@@ -17,7 +17,7 @@ For high-assurance use, run active tools in an isolated environment with an expl
 
 ## Tool support status
 
-Subfinder, ProjectDiscovery HTTPx, and dnsx have dedicated adapters. The dnsx adapter performs bounded A/AAAA/CNAME resolution only; it does not crawl URLs or initiate HTTP requests. Other manifest entries may appear in tool discovery, but discovery/version reporting does not mean execution support is implemented. The generic adapter intentionally raises `NotImplementedError` for validation, command construction, and parsing. Do not bypass this guard by invoking the binaries manually through BoundaryX.
+Subfinder, ProjectDiscovery HTTPx, and dnsx have dedicated adapters. Tool status metadata distinguishes `network_scope_enforcement=preflight_only` from true network egress enforcement; `egress_enforced` remains `false` until an OS-level enforcement backend is configured and verified. The dnsx adapter performs bounded A/AAAA/CNAME resolution only; it does not crawl URLs or initiate HTTP requests. Other manifest entries may appear in tool discovery, but discovery/version reporting does not mean execution support is implemented. The generic adapter intentionally raises `NotImplementedError` for validation, command construction, and parsing. Do not bypass this guard by invoking the binaries manually through BoundaryX.
 
 ## HTTP resource limits
 
