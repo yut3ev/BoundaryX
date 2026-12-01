@@ -16,7 +16,7 @@ An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKST
 ## 1. Feature Overview
 
 - **Scope Enforcement:** Validates job targets and re-checks discovered assets. The built-in HTTP client validates every redirect hop; third-party CLI tools require dedicated adapters and external egress controls for complete network-level enforcement. See [Security Boundaries](docs/SECURITY_BOUNDARIES.md).
-- **Toolchain Orchestration:** Dedicated execution adapters are currently available for Subfinder and ProjectDiscovery HTTPx. Other manifest tools are discoverable but intentionally blocked from execution until tool-specific argument validation, output parsing, and scope controls are implemented.
+- **Toolchain Orchestration:** Dedicated execution adapters are currently available for Subfinder, ProjectDiscovery HTTPx, and dnsx. dnsx performs DNS resolution only. Other manifest tools are discoverable but intentionally blocked from execution until tool-specific argument validation, output parsing, and enforceable scope controls are implemented.
 - **Traffic & Specification Importers:** Native ingestion of HTTP Archive (HAR 1.2), OpenAPI/Swagger 2.0/3.0 (safe YAML loader), CSV, and JSON traffic logs with automated credential scrubbing.
 - **Evidence Integrity & Audit Vault:** SHA-256 cryptographic hashing on all stored evidence items. Findings require mandatory human review and linked evidence before reaching verified status.
 - **Multi-Format Auditor-Ready Reporting:** Generates standalone HTML (with strict XSS escaping), Markdown, sanitized JSON, and CSV exports (with spreadsheet formula injection defense).
@@ -182,7 +182,7 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 
 ## 9. Data Handling & Privacy Model
 
-- **Local Storage:** All assessment artifacts, scope rules, and findings are stored locally in an encrypted SQLite database at `~/.boundaryx/boundaryx.db` (or platform equivalent).
+- **Local Storage:** Assessment artifacts, scope rules, and findings are stored in a local SQLite database at `~/.boundaryx/boundaryx.db` (or platform equivalent). The SQLite database file is **not encrypted at rest** by the current implementation; protect it with OS account permissions and full-disk encryption.
 - **Outbound Network Traffic:**
   - Core engine operations, recon parsing, and reports run entirely locally.
   - Active reconnaissance jobs communicate only with authorized in-scope targets.
