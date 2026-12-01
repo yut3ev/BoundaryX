@@ -37,6 +37,9 @@ class SubfinderAdapter(ToolAdapter):
         timeout = config.get("timeout", 300)
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 3600:
             raise ValueError("Job timeout must be an integer between 1 and 3600 seconds")
+        rate_limit = config.get("rate_limit", 5)
+        if isinstance(rate_limit, bool) or not isinstance(rate_limit, int) or not 1 <= rate_limit <= 20:
+            raise ValueError("Subfinder rate_limit must be an integer between 1 and 20 requests/sec")
 
     def build_argv(self, targets: List[str], config: Dict[str, Any]) -> List[str]:
         self.validate_config(config)
@@ -44,7 +47,7 @@ class SubfinderAdapter(ToolAdapter):
         if not bin_path:
             raise RuntimeError("subfinder executable not found")
 
-        argv = [bin_path, "-silent", "-json"]
+        argv = [bin_path, "-silent", "-json", "-rl", str(config.get("rate_limit", 5))]
         for t in targets:
             argv.extend(["-d", t])
 
