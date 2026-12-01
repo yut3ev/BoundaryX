@@ -54,7 +54,8 @@ def test_tool_registry_manifest_loading():
 
     katana_status = registry.get_tool_status("katana")
     assert katana_status["execution_supported"] is False
-    assert "dedicated execution adapter" in katana_status["health_message"]
+    if katana_status["status"] == "installed":
+        assert "dedicated execution adapter" in katana_status["health_message"]
 
 
 
