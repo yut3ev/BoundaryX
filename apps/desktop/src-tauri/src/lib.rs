@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::State;
@@ -28,12 +29,38 @@ pub struct IPCResponse {
     pub error: Option<serde_json::Value>,
 }
 
-type ResponseMap = HashMap<String, oneshot::Sender<Result<serde_json::Value, String>>>;
+struct PendingRequest {
+    generation: u64,
+    sender: oneshot::Sender<Result<serde_json::Value, String>>,
+}
+
+type ResponseMap = HashMap<String, PendingRequest>;
+
+/// Fail only requests owned by the process generation whose stdout stream ended.
+/// A newer sidecar may already be running and have requests in the shared map.
+fn fail_pending_generation(map: &mut ResponseMap, generation: u64, message: &str) -> usize {
+    let request_ids: Vec<String> = map
+        .iter()
+        .filter(|(_, pending)| pending.generation == generation)
+        .map(|(request_id, _)| request_id.clone())
+        .collect();
+
+    let mut failed = 0;
+    for request_id in request_ids {
+        if let Some(pending) = map.remove(&request_id) {
+            let _ = pending.sender.send(Err(message.to_string()));
+            failed += 1;
+        }
+    }
+    failed
+}
 
 pub struct EngineSupervisor {
     stdin_tx: Mutex<Option<mpsc::Sender<String>>>,
     pending_requests: Arc<Mutex<ResponseMap>>,
     child_process: Arc<Mutex<Option<Child>>>,
+    startup_lock: Mutex<()>,
+    generation: AtomicU64,
 }
 
 impl EngineSupervisor {
@@ -42,6 +69,8 @@ impl EngineSupervisor {
             stdin_tx: Mutex::new(None),
             pending_requests: Arc::new(Mutex::new(HashMap::new())),
             child_process: Arc::new(Mutex::new(None)),
+            startup_lock: Mutex::new(()),
+            generation: AtomicU64::new(0),
         })
     }
 
@@ -157,6 +186,19 @@ impl EngineSupervisor {
 
     /// Spawns the boundaryx-engine child process and hooks up stdio piping
     pub async fn start(self: &Arc<Self>) -> Result<(), String> {
+        // Serialize startup so simultaneous UI requests cannot spawn duplicate sidecars.
+        let _startup_guard = self.startup_lock.lock().await;
+        if self.is_running().await {
+            return Ok(());
+        }
+
+        // Drop stale channels and reap a previously exited process before replacing it.
+        *self.stdin_tx.lock().await = None;
+        if let Some(mut stale_child) = self.child_process.lock().await.take() {
+            let _ = stale_child.kill().await;
+            let _ = tokio::time::timeout(Duration::from_secs(3), stale_child.wait()).await;
+        }
+
         let (program, args) = Self::resolve_engine_target()?;
         eprintln!("[supervisor] Launching engine sidecar: {} {:?}", program.display(), args);
 
@@ -179,6 +221,7 @@ impl EngineSupervisor {
         let child_stdin = child.stdin.take().ok_or("Failed to open engine stdin")?;
         let child_stdout = child.stdout.take().ok_or("Failed to open engine stdout")?;
         let child_stderr = child.stderr.take().ok_or("Failed to open engine stderr")?;
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
 
         let (stdin_tx, mut stdin_rx) = mpsc::channel::<String>(128);
 
@@ -210,20 +253,32 @@ impl EngineSupervisor {
 
                 match serde_json::from_str::<IPCResponse>(trimmed) {
                     Ok(resp) => {
-                        let mut map = pending.lock().await;
-                        if let Some(sender) = map.remove(&resp.request_id) {
+                        let pending_request = {
+                            let mut map = pending.lock().await;
+                            let belongs_to_this_process = map
+                                .get(&resp.request_id)
+                                .map(|request| request.generation == generation)
+                                .unwrap_or(false);
+                            if belongs_to_this_process {
+                                map.remove(&resp.request_id)
+                            } else {
+                                None
+                            }
+                        };
+
+                        if let Some(request) = pending_request {
                             if resp.success {
                                 let data = resp.data.unwrap_or(serde_json::Value::Null);
-                                let _ = sender.send(Ok(data));
+                                let _ = request.sender.send(Ok(data));
                             } else {
                                 let err_msg = resp
                                     .error
                                     .map(|e| e.to_string())
                                     .unwrap_or_else(|| "Unknown engine error".to_string());
-                                let _ = sender.send(Err(err_msg));
+                                let _ = request.sender.send(Err(err_msg));
                             }
                         } else {
-                            eprintln!("[supervisor stdout] Received unmapped response for request_id: {}", resp.request_id);
+                            eprintln!("[supervisor stdout] Received unmapped or stale response for request_id: {}", resp.request_id);
                         }
                     }
                     Err(e) => {
@@ -231,7 +286,16 @@ impl EngineSupervisor {
                     }
                 }
             }
-            eprintln!("[supervisor stdout] Engine stdout stream closed.");
+            let mut map = pending.lock().await;
+            let failed = fail_pending_generation(
+                &mut map,
+                generation,
+                "Engine process exited before responding",
+            );
+            if failed > 0 {
+                eprintln!("[supervisor stdout] Failed {} pending request(s) for exited generation {}", failed, generation);
+            }
+            eprintln!("[supervisor stdout] Engine stdout stream closed for generation {}.", generation);
         });
 
         // STDERR logging task
@@ -258,13 +322,14 @@ impl EngineSupervisor {
         command: String,
         payload: serde_json::Value,
     ) -> Result<serde_json::Value, String> {
-        // Ensure child process is active, if not restart
-        let needs_start = self.stdin_tx.lock().await.is_none();
-        if needs_start {
+        // Check the process itself, not just whether an old writer channel exists.
+        // A crashed sidecar can leave that channel present but unusable.
+        if !self.is_running().await {
             if let Err(e) = self.start().await {
                 return Err(format!("Engine sidecar is not available: {}", e));
             }
         }
+        let generation = self.generation.load(Ordering::Acquire);
 
         let stdin_tx = {
             let guard = self.stdin_tx.lock().await;
@@ -285,7 +350,16 @@ impl EngineSupervisor {
         let (resp_tx, resp_rx) = oneshot::channel();
         {
             let mut map = self.pending_requests.lock().await;
-            map.insert(request_id.clone(), resp_tx);
+            if map.contains_key(&request_id) {
+                return Err(format!("Duplicate in-flight IPC request_id: {}", request_id));
+            }
+            map.insert(
+                request_id.clone(),
+                PendingRequest {
+                    generation,
+                    sender: resp_tx,
+                },
+            );
         }
 
         if let Err(e) = stdin_tx.send(serialized).await {
@@ -344,8 +418,8 @@ impl EngineSupervisor {
 
         // 3. Clear any pending requests
         let mut map = self.pending_requests.lock().await;
-        for (_id, sender) in map.drain() {
-            let _ = sender.send(Err("Engine shut down".to_string()));
+        for (_id, request) in map.drain() {
+            let _ = request.sender.send(Err("Engine shut down".to_string()));
         }
         eprintln!("[supervisor] Engine sidecar shutdown complete.");
     }
@@ -390,4 +464,45 @@ pub fn run() {
             _ => {}
         }
     });
+}
+
+
+#[cfg(test)]
+mod supervisor_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn exited_process_only_fails_its_own_pending_requests() {
+        let (old_sender, old_receiver) = oneshot::channel();
+        let (new_sender, _new_receiver) = oneshot::channel();
+        let mut pending = ResponseMap::new();
+        pending.insert(
+            "old-request".to_string(),
+            PendingRequest {
+                generation: 4,
+                sender: old_sender,
+            },
+        );
+        pending.insert(
+            "new-request".to_string(),
+            PendingRequest {
+                generation: 5,
+                sender: new_sender,
+            },
+        );
+
+        let failed = fail_pending_generation(
+            &mut pending,
+            4,
+            "Engine process exited before responding",
+        );
+
+        assert_eq!(failed, 1);
+        assert_eq!(
+            old_receiver.await.unwrap(),
+            Err("Engine process exited before responding".to_string())
+        );
+        assert!(pending.contains_key("new-request"));
+        assert!(!pending.contains_key("old-request"));
+    }
 }
