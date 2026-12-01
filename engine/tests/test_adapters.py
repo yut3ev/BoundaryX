@@ -13,6 +13,8 @@ def test_subfinder_adapter_argv_and_parsing():
     assert "-d" in argv
     assert "example.com" in argv
     assert "-all" in argv
+    assert "-rl" in argv
+    assert "5" in argv
 
     fake_stdout = """
     {"host":"api.example.com","source":"virustotal"}
