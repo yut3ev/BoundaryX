@@ -15,19 +15,24 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [reviewAction, setReviewAction] = useState<string>("verified");
+  const [error, setError] = useState("");
 
   const handleUpdateStatus = async () => {
     if (!selectedFinding || !reviewNote.trim()) return;
 
-    await ipc.sendCommand("findings.update_status", {
-      finding_id: selectedFinding.id,
-      new_status: reviewAction,
-      review_reason: reviewNote.trim(),
-    });
-
-    setReviewNote("");
-    onRefreshFindings();
-    setSelectedFinding(null);
+    setError("");
+    try {
+      await ipc.sendCommand("findings.update_status", {
+        finding_id: selectedFinding.id,
+        new_status: reviewAction,
+        review_reason: reviewNote.trim(),
+      });
+      setReviewNote("");
+      await onRefreshFindings();
+      setSelectedFinding(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update finding status.");
+    }
   };
 
   return (
@@ -42,6 +47,8 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
           </p>
         </div>
       </div>
+
+      {error && <div className="notice notice-error" role="alert">{error}</div>}
 
       <div style={{ display: "grid", gridTemplateColumns: selectedFinding ? "1.4fr 1fr" : "1fr", gap: "1.5rem" }}>
         {/* Findings Table */}
