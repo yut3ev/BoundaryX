@@ -52,6 +52,8 @@ class JobOrchestrator:
         self.job_repo = job_repo
         self.scope_repo = scope_repo
         self.asset_repo = asset_repo
+        if isinstance(max_concurrency, bool) or max_concurrency < 1 or max_concurrency > 32:
+            raise ValueError("max_concurrency must be between 1 and 32")
         self.max_concurrency = max_concurrency
         self.event_sink = event_sink
         self.semaphore = threading.Semaphore(max_concurrency)
@@ -134,8 +136,14 @@ class JobOrchestrator:
                     self.job_repo.update_status(job.id, JobStatus.CANCELLED)
                     return JobStatus.CANCELLED
 
-                # Validate tool-specific options before launching any external process.
-                # Adapters own their config schema because CLI flags differ by tool.
+                # Validate global resource limits and tool-specific options before launch.
+                timeout_seconds = job.config_json.get("timeout", 300)
+                if (
+                    isinstance(timeout_seconds, bool)
+                    or not isinstance(timeout_seconds, int)
+                    or not 1 <= timeout_seconds <= 3600
+                ):
+                    raise ValueError("Job timeout must be an integer between 1 and 3600 seconds")
                 adapter.validate_config(job.config_json)
 
                 # 2. Running Tool
@@ -145,7 +153,7 @@ class JobOrchestrator:
                 argv = adapter.build_argv(in_scope_targets, job.config_json)
                 code, stdout, stderr = adapter.supervisor.run_command(
                     argv,
-                    timeout_seconds=job.config_json.get("timeout", 300),
+                    timeout_seconds=timeout_seconds,
                     cancel_event=cancel_token,
                 )
 
