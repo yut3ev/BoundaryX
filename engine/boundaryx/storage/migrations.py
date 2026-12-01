@@ -48,7 +48,7 @@ class MigrationRunner:
 
         # Backup before migration if DB already has data
         if applied and self.db.db_path.exists() and self.db.db_path.stat().st_size > 0:
-            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
             backup_path = self.db.db_path.parent / "backups" / f"pre_migration_{timestamp}.db"
             self.db.backup(backup_path)
 
