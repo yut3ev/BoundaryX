@@ -27,7 +27,7 @@ class MockSubprocessAdapter(ToolAdapter):
         return "1.0.0"
 
     def capabilities(self) -> Dict[str, Any]:
-        return {"name": "MockTool", "supports_cancellation": True}
+        return {"name": "MockTool", "supports_cancellation": True, "network_activity": "local_test"}
 
     def validate_config(self, config: Dict[str, Any]) -> None:
         if config.get("invalid"):
