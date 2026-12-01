@@ -175,11 +175,15 @@ class ToolRegistry:
                 "passive", "provider_dependent_passive", "passive_provider_dependent"
             },
             "execution_blocked_reason": (
-                "No verified OS-level per-process egress enforcement backend is configured"
-                if tool_spec.get("network_activity", "unspecified") not in {
-                    "passive", "provider_dependent_passive", "passive_provider_dependent"
-                }
-                else None
+                "Dedicated execution adapter is not implemented"
+                if not execution_supported
+                else (
+                    "No verified OS-level per-process egress enforcement backend is configured"
+                    if tool_spec.get("network_activity", "unspecified") not in {
+                        "passive", "provider_dependent_passive", "passive_provider_dependent"
+                    }
+                    else None
+                )
             ),
         }
 
