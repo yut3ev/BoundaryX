@@ -50,10 +50,18 @@ def test_plain_database_conversion_preserves_data_and_backup(tmp_path: Path):
         backup_db.close()
 
     encrypted = Database(source, encryption_key=b"k" * 32)
+    encrypted_backup_path = tmp_path / "encrypted-backup.db"
     try:
         assert encrypted.conn.execute("SELECT value FROM sample").fetchone()[0] == "preserved"
+        encrypted.backup(encrypted_backup_path)
     finally:
         encrypted.close()
+
+    encrypted_backup = Database(encrypted_backup_path, encryption_key=b"k" * 32)
+    try:
+        assert encrypted_backup.conn.execute("SELECT value FROM sample").fetchone()[0] == "preserved"
+    finally:
+        encrypted_backup.close()
 
     with pytest.raises(DatabaseEncryptionError):
         Database(source, encryption_key=b"z" * 32)
