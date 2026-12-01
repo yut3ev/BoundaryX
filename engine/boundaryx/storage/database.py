@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import tempfile
-from typing import Any, Generator, Optional
+from typing import Generator, Optional
 
 logger = logging.getLogger("boundaryx.storage")
 
@@ -46,7 +46,7 @@ class Database:
     def _validate_key(key: bytes) -> None:
         if not isinstance(key, bytes) or len(key) < 32:
             raise DatabaseEncryptionError("SQLCipher key must be at least 32 bytes")
-        
+
     @staticmethod
     def _apply_key(connection: Any, key: bytes) -> None:
         # Hex encoding avoids SQL/PRAGMA injection and never logs the key.
@@ -158,6 +158,7 @@ class Database:
         source_conn = sqlite3.connect(str(source))
         export_conn = None
         try:
+            source_conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
             with snapshot_conn:
                 source_conn.backup(snapshot_conn, pages=100)
             source_conn.close()
@@ -193,6 +194,9 @@ class Database:
                 verify.close()
 
             os.replace(encrypted_tmp, source)
+            # Remove old plaintext WAL sidecars after the caller has stopped all DB users.
+            for suffix in ("-wal", "-shm"):
+                Path(str(source) + suffix).unlink(missing_ok=True)
             logger.warning(
                 "Database encrypted in place; plaintext recovery backup retained at %s",
                 backup,
