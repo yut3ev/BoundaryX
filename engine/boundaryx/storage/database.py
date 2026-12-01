@@ -47,8 +47,9 @@ class Database:
 
     def __init__(self, db_path: Path, encryption_key: Optional[bytes] = None):
         self.db_path = Path(db_path).expanduser()
+        parent_existed = self.db_path.parent.exists()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        if os.name != "nt":
+        if os.name != "nt" and not parent_existed:
             os.chmod(self.db_path.parent, 0o700)
         if encryption_key is not None and (
             not isinstance(encryption_key, bytes) or len(encryption_key) != 32
@@ -116,8 +117,9 @@ class Database:
     def backup(self, destination_path: Path) -> Path:
         """Create a consistent backup using the same encryption mode as the source."""
         dest = Path(destination_path)
+        parent_existed = dest.parent.exists()
         dest.parent.mkdir(parents=True, exist_ok=True)
-        if os.name != "nt":
+        if os.name != "nt" and not parent_existed:
             os.chmod(dest.parent, 0o700)
         backup_conn = self._driver.connect(str(dest))
         try:
