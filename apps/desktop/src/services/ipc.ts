@@ -117,6 +117,11 @@ class IPCClient {
       return items as unknown as T;
     }
 
+    if (command === "assets.list" || command === "findings.list" || command === "jobs.list") {
+      // Browser preview reads only explicitly stored local records; it never fabricates data.
+      return items.filter((item: any) => item.program_id === payload.program_id) as unknown as T;
+    }
+
     if (command === "programs.create") {
       const newProg: Program = {
         id: `p-${Date.now()}`,

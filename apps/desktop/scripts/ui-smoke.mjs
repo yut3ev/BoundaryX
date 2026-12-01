@@ -46,6 +46,24 @@ try {
   // Verify local HAR parsing redacts secrets from URLs, headers, and response bodies.
   const functionalPage = await browser.newPage({ acceptDownloads: true });
   functionalPage.on("pageerror", (error) => errors.push("[functional] " + error.message));
+  await functionalPage.addInitScript(() => {
+    localStorage.setItem("boundaryx_mock_programs", JSON.stringify([{
+      id: "smoke-program",
+      name: "Smoke Test Program",
+      created_at: new Date().toISOString()
+    }]));
+    localStorage.setItem("boundaryx_mock_findings", JSON.stringify([{
+      id: "smoke-finding",
+      program_id: "smoke-program",
+      title: '=HYPERLINK("https://attacker.example","click")',
+      category: "info_disclosure",
+      severity: "high",
+      confidence: "high",
+      status: "candidate",
+      impact: "Bearer smoke-secret",
+      evidence_ids: []
+    }]));
+  });
   await functionalPage.goto(baseURL, { waitUntil: "networkidle" });
   await functionalPage.locator("aside.sidebar nav button").nth(4).click();
   const testHar = {
@@ -101,6 +119,8 @@ try {
   await csvDownload.saveAs(csvPath);
   const csv = await fs.readFile(csvPath, "utf8");
   if (!csv.includes("\r\n")) throw new Error("CSV report is missing CRLF row separators.");
+  if (!csv.includes("'=HYPERLINK")) throw new Error("CSV formula injection guard did not prefix the dangerous cell.");
+  if (csv.includes("smoke-secret")) throw new Error("CSV report leaked a bearer credential.");
   await functionalPage.close();
 } finally {
   await browser.close();
