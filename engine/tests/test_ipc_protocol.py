@@ -113,18 +113,30 @@ def test_finding_status_update_requires_reason_and_evidence_for_verification(tmp
         )
 
         verify_req = parse_ipc_line(
-            '{"request_id":"verify","command":"findings.update_status",'
-            f'"payload":{{"finding_id":"{finding.id}","new_status":"verified",'
-            '"review_reason":"Reviewed manually"}}}'
+            __import__("json").dumps({
+                "request_id": "verify",
+                "command": "findings.update_status",
+                "payload": {
+                    "finding_id": finding.id,
+                    "new_status": "verified",
+                    "review_reason": "Reviewed manually",
+                },
+            })
         )
         verify_resp = dispatcher.dispatch(verify_req)
         assert verify_resp.success is False
         assert verify_resp.error["code"] == "EVIDENCE_REQUIRED"
 
         review_req = parse_ipc_line(
-            '{"request_id":"review","command":"findings.update_status",'
-            f'"payload":{{"finding_id":"{finding.id}","new_status":"false_positive",'
-            '"review_reason":"Reproduced and ruled out"}}}'
+            __import__("json").dumps({
+                "request_id": "review",
+                "command": "findings.update_status",
+                "payload": {
+                    "finding_id": finding.id,
+                    "new_status": "false_positive",
+                    "review_reason": "Reproduced and ruled out",
+                },
+            })
         )
         review_resp = dispatcher.dispatch(review_req)
         assert review_resp.success is True
