@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from boundaryx.adapters.httpx import HttpxAdapter
+from boundaryx.adapters.dnsx import DnsxAdapter
 from boundaryx.adapters.registry import ToolRegistry
 from boundaryx.adapters.subfinder import SubfinderAdapter
 
@@ -51,6 +52,9 @@ def test_tool_registry_manifest_loading():
     assert subfinder_status["id"] == "subfinder"
     assert subfinder_status["network_activity"] == "provider_dependent_passive"
     assert subfinder_status["execution_supported"] is True
+
+    dnsx_status = registry.get_tool_status("dnsx")
+    assert dnsx_status["execution_supported"] is True
 
     katana_status = registry.get_tool_status("katana")
     assert katana_status["execution_supported"] is False
@@ -106,6 +110,52 @@ def test_subfinder_adapter_rejects_invalid_configuration():
         {"timeout": 0},
         {"timeout": 3601},
         {"timeout": True},
+    ):
+        with pytest.raises(ValueError):
+            adapter.validate_config(config)
+
+
+
+def test_dnsx_adapter_builds_bounded_dns_only_command_and_parses_answers():
+    adapter = DnsxAdapter(custom_path="/fake/path/dnsx")
+    argv = adapter.build_argv(
+        ["example.com"],
+        {"rate_limit": 4, "record_a": True, "record_aaaa": True, "record_cname": True},
+    )
+    assert argv[0] == "/fake/path/dnsx"
+    assert "-json" in argv
+    assert "-resp" in argv
+    assert "-rl" in argv
+    assert "4" in argv
+    assert "-d" in argv
+    assert "example.com" in argv
+
+    output = """
+    {"host":"example.com","a":["192.0.2.10","not-an-ip"],"aaaa":["2001:db8::1"],"cname":["edge.example.net"]}
+    {"host":"example.com","a":["192.0.2.10"]}
+    malformed json
+    """
+    parsed = adapter.parse_output(output, "")
+    values = {(item["asset_type"], item["value"]) for item in parsed}
+    assert ("domain", "example.com") in values
+    assert ("ip", "192.0.2.10") in values
+    assert ("ip", "2001:db8::1") in values
+    assert ("domain", "edge.example.net") in values
+    assert len(parsed) == 4
+
+
+def test_dnsx_adapter_rejects_unsafe_configuration():
+    import pytest
+
+    adapter = DnsxAdapter(custom_path="/fake/path/dnsx")
+    for config in (
+        {"rate_limit": True},
+        {"rate_limit": 0},
+        {"rate_limit": 21},
+        {"rate_limit": "3"},
+        {"timeout": 0},
+        {"timeout": 3601},
+        {"record_a": "yes"},
     ):
         with pytest.raises(ValueError):
             adapter.validate_config(config)
