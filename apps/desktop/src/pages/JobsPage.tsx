@@ -6,14 +6,12 @@ interface JobsPageProps {
   program?: Program;
   jobs: Job[];
   onRefreshJobs: () => void;
-  onCancelJob: (id: string) => void;
 }
 
 export const JobsPage: React.FC<JobsPageProps> = ({
   program,
   jobs,
   onRefreshJobs,
-  onCancelJob,
 }) => {
   const [showLaunchModal, setShowLaunchModal] = useState(false);
   const [selectedTool, setSelectedTool] = useState("subfinder");
@@ -108,10 +106,6 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                             disabled
                             title="Job cancellation is not yet connected to the engine IPC."
                             style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onCancelJob(job.id);
-                            }}
                           >
                             <XCircle size={12} /> Cancel
                           </button>

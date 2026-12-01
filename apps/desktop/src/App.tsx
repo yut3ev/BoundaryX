@@ -52,10 +52,6 @@ export const App: React.FC = () => {
     setJobs(jobList);
   };
 
-  const handleCancelJob = async (jobId: string) => {
-    await ipc.sendCommand("jobs.cancel", { job_id: jobId });
-    if (selectedProgramId) loadProgramData(selectedProgramId);
-  };
 
   const activeProgram = programs.find((p) => p.id === selectedProgramId);
   const activeJobCount = jobs.filter((j) => j.status === "running" || j.status === "validating_scope").length;
@@ -103,7 +99,6 @@ export const App: React.FC = () => {
             program={activeProgram}
             jobs={jobs}
             onRefreshJobs={() => selectedProgramId && loadProgramData(selectedProgramId)}
-            onCancelJob={handleCancelJob}
           />
         )}
         {currentTab === "traffic" && (
@@ -132,7 +127,7 @@ export const App: React.FC = () => {
         {currentTab === "settings" && (
           <SettingsPage />
         )}
-        <JobTray jobs={jobs} onCancelJob={handleCancelJob} />
+        <JobTray jobs={jobs} />
       </div>
     </div>
   );

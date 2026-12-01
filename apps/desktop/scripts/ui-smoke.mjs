@@ -64,6 +64,10 @@ try {
       name: "Smoke Test Program",
       created_at: new Date().toISOString()
     }]));
+    localStorage.setItem("boundaryx_mock_jobs", JSON.stringify([{
+      id: "smoke-running-job", program_id: "smoke-program", job_type: "passive_discovery", status: "running",
+      created_at: new Date().toISOString(), summary_json: { discovered_count: 0 }
+    }]));
     localStorage.setItem("boundaryx_mock_findings", JSON.stringify([{
       id: "smoke-finding",
       program_id: "smoke-program",
@@ -77,6 +81,7 @@ try {
     }]));
   });
   await functionalPage.goto(baseURL, { waitUntil: "networkidle" });
+  if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
   await functionalPage.locator("aside.sidebar nav button").nth(4).click();
   const testHar = {
     log: {

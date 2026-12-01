@@ -1,12 +1,11 @@
-import { XCircle, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
 import { Job } from "../../services/ipc";
 
 interface JobTrayProps {
   jobs: Job[];
-  onCancelJob: (id: string) => void;
 }
 
-export const JobTray: React.FC<JobTrayProps> = ({ jobs, onCancelJob }) => {
+export const JobTray: React.FC<JobTrayProps> = ({ jobs }) => {
   if (jobs.length === 0) return null;
 
   return (
@@ -48,22 +47,6 @@ export const JobTray: React.FC<JobTrayProps> = ({ jobs, onCancelJob }) => {
             )}
             <span style={{ fontFamily: "var(--font-mono)" }}>{job.job_type}</span>
             <span style={{ color: "var(--text-muted)" }}>({job.status})</span>
-            {isRunning && (
-              <button
-                onClick={() => onCancelJob(job.id)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--error)",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-                title="Cancel Job"
-              >
-                <XCircle size={14} />
-              </button>
-            )}
           </div>
         );
       })}
