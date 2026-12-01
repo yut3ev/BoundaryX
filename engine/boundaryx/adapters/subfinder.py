@@ -31,9 +31,15 @@ class SubfinderAdapter(ToolAdapter):
         }
 
     def validate_config(self, config: Dict[str, Any]) -> None:
-        pass
+        all_sources = config.get("all_sources", False)
+        if not isinstance(all_sources, bool):
+            raise ValueError("all_sources must be a boolean")
+        timeout = config.get("timeout", 300)
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 3600:
+            raise ValueError("Job timeout must be an integer between 1 and 3600 seconds")
 
     def build_argv(self, targets: List[str], config: Dict[str, Any]) -> List[str]:
+        self.validate_config(config)
         bin_path = self.get_binary_path()
         if not bin_path:
             raise RuntimeError("subfinder executable not found")
