@@ -65,3 +65,23 @@ def test_plain_database_conversion_preserves_data_and_backup(tmp_path: Path):
 
     with pytest.raises(DatabaseEncryptionError):
         Database(source, encryption_key=b"z" * 32)
+
+
+def test_database_key_is_created_and_reused_in_os_keyring(tmp_path: Path, monkeypatch):
+    class FakeKeyring:
+        values = {}
+
+        @classmethod
+        def get_password(cls, service, account):
+            return cls.values.get((service, account))
+
+        @classmethod
+        def set_password(cls, service, account, value):
+            cls.values[(service, account)] = value
+
+    monkeypatch.setitem(sys.modules, "keyring", FakeKeyring)
+    db_path = tmp_path / "keyring.db"
+    first = Database.load_or_create_keyring_key(db_path)
+    second = Database.load_or_create_keyring_key(db_path)
+    assert len(first) == 32
+    assert second == first
