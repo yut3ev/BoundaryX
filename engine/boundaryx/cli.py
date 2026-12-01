@@ -134,6 +134,7 @@ def main() -> None:
         finding_repo=finding_repo,
         settings_repo=settings_repo,
         audit_repo=audit_repo,
+        database=db,
     )
 
     if args.ipc:

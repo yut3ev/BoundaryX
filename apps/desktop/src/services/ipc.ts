@@ -188,3 +188,10 @@ class IPCClient {
 }
 
 export const ipc = new IPCClient();
+
+export interface DatabaseBackupResult {
+  path: string;
+  size_bytes: number;
+  encrypted: boolean;
+  integrity: "ok";
+}

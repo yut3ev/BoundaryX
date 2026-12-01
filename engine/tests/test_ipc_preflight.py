@@ -133,3 +133,47 @@ def test_scope_preflight_rejects_invalid_or_unknown_program_input(tmp_path):
         assert control_char.error["code"] == "INVALID_ARGUMENTS"
     finally:
         db.close()
+
+
+
+def test_database_backup_ipc_creates_verified_non_overwriting_backup(tmp_path):
+    db, repos, dispatcher = build_dispatcher(tmp_path)
+    try:
+        dispatcher.database = db
+        response = dispatcher.dispatch(IPCRequest(
+            request_id="backup-test",
+            command="database.backup",
+            payload={},
+        ))
+        assert response.success is True
+        backup = response.data
+        assert backup["integrity"] == "ok"
+        assert backup["encrypted"] is False
+        assert backup["size_bytes"] > 0
+        backup_path = Path(backup["path"])
+        assert backup_path.parent == db.db_path.parent / "backups"
+        assert backup_path.exists()
+        # The backup contains the same schema and is independently readable.
+        from boundaryx.storage.database import Database
+        copied = Database(backup_path)
+        try:
+            assert copied.conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] > 0
+        finally:
+            copied.close()
+    finally:
+        db.close()
+
+
+def test_database_backup_ipc_is_unavailable_without_engine_database(tmp_path):
+    db, repos, dispatcher = build_dispatcher(tmp_path)
+    try:
+        dispatcher.database = None
+        response = dispatcher.dispatch(IPCRequest(
+            request_id="backup-unavailable-test",
+            command="database.backup",
+            payload={},
+        ))
+        assert response.success is False
+        assert response.error["code"] == "UNAVAILABLE"
+    finally:
+        db.close()

@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -6,6 +7,7 @@ from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherTyp
 from boundaryx.domain.models import Job, JobEvent, Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
 from boundaryx.scope.guard import ScopeGuard
+from boundaryx.storage.database import Database
 from boundaryx.storage.repositories import (
     AssetRepository,
     AuditRepository,
@@ -35,6 +37,7 @@ class CommandDispatcher:
         settings_repo: SettingsRepository,
         audit_repo: AuditRepository,
         event_sink: Optional[Callable[[Dict[str, Any]], None]] = None,
+        database: Optional[Database] = None,
     ):
         self.program_repo = program_repo
         self.scope_repo = scope_repo
@@ -44,6 +47,7 @@ class CommandDispatcher:
         self.settings_repo = settings_repo
         self.audit_repo = audit_repo
         self.event_sink = event_sink
+        self.database = database
 
         self._handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {
             "ping": self._cmd_ping,
@@ -59,6 +63,7 @@ class CommandDispatcher:
             "assets.list": self._cmd_assets_list,
             "jobs.list": self._cmd_jobs_list,
             "jobs.preflight": self._cmd_jobs_preflight,
+            "database.backup": self._cmd_database_backup,
             "jobs.get": self._cmd_jobs_get,
             "jobs.list_events": self._cmd_jobs_list_events,
             "findings.list": self._cmd_findings_list,
@@ -354,6 +359,26 @@ class CommandDispatcher:
         if updated is None:
             raise IPCError("INTERNAL_ERROR", "Finding disappeared after status update")
         return updated.model_dump()
+
+
+    def _cmd_database_backup(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Create a verified, non-overwriting backup in the engine-owned backups directory."""
+        if self.database is None:
+            raise IPCError("UNAVAILABLE", "Database backup is not configured in this engine process")
+        backup_dir = self.database.db_path.parent / "backups"
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        destination = backup_dir / f"boundaryx_backup_{timestamp}.db"
+        try:
+            created = self.database.backup(destination)
+            return {
+                "path": str(created),
+                "size_bytes": created.stat().st_size,
+                "encrypted": self.database.is_encrypted,
+                "integrity": "ok",
+            }
+        except Exception as error:
+            logger.exception("Database backup failed")
+            raise IPCError("BACKUP_FAILED", "Database backup failed; the original database was not modified") from error
 
     def _cmd_settings_get(self, payload: Dict[str, Any]) -> Any:
         key = payload.get("key")
