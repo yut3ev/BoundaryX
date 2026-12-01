@@ -38,6 +38,18 @@ try {
       if (overflow) errors.push(`[${viewport.name}] horizontal overflow on ${pages[i]}`);
       const heading = await page.locator(".page-body h2").first().textContent();
       if (!heading?.trim()) errors.push(`[${viewport.name}] missing page heading on ${pages[i]}`);
+      if (viewport.name === "mobile" && pages[i] === "Programs & Scope") {
+        const domainInput = page.getByPlaceholder("domain.com or *.domain.com");
+        const domainBox = await domainInput.boundingBox();
+        if (!domainBox || domainBox.width < 120) errors.push("[mobile] scope domain input is too narrow to use");
+      }
+      if (viewport.name === "mobile" && pages[i] === "Reports") {
+        const exportButton = page.getByRole("button", { name: /Export Report/ });
+        const exportBox = await exportButton.boundingBox();
+        if (!exportBox || exportBox.x + exportBox.width > viewport.width - 4) {
+          errors.push("[mobile] report export button is clipped outside the viewport");
+        }
+      }
       await page.screenshot({ path: `${output}/${viewport.name}-${String(i + 1).padStart(2, "0")}-${pages[i].replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`, fullPage: true });
     }
     await page.close();

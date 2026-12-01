@@ -99,7 +99,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
             </h3>
 
             {/* Add Rule Inline Form */}
-            <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem", alignItems: "center" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem", alignItems: "center" }}>
               <select
                 className="form-input"
                 style={{ width: "110px" }}
@@ -116,7 +116,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                 placeholder="domain.com or *.domain.com"
                 value={newPattern}
                 onChange={(e) => setNewPattern(e.target.value)}
-                style={{ flex: 1 }}
+                style={{ flex: "1 1 180px", minWidth: "160px" }}
               />
 
               <label style={{ display: "flex", alignItems: "center", gap: "0.3rem", fontSize: "0.8rem", cursor: "pointer" }}>
