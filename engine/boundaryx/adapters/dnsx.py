@@ -44,6 +44,8 @@ class DnsxAdapter(ToolAdapter):
         for key in ("record_a", "record_aaaa", "record_cname"):
             if key in config and not isinstance(config[key], bool):
                 raise ValueError(f"{key} must be a boolean")
+        if not any(config.get(key, True) for key in ("record_a", "record_aaaa", "record_cname")):
+            raise ValueError("At least one DNS record type must be enabled")
 
     def build_argv(self, targets: List[str], config: Dict[str, Any]) -> List[str]:
         self.validate_config(config)
