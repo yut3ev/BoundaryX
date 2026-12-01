@@ -60,6 +60,7 @@ def test_tool_registry_manifest_loading():
     assert dnsx_status["network_scope_enforcement"] == "preflight_only"
     assert dnsx_status["egress_enforced"] is False
     assert dnsx_status["requires_external_egress_control"] is True
+    assert subfinder_status["network_scope_enforcement"] == "passive_provider_dependent"
 
     katana_status = registry.get_tool_status("katana")
     assert katana_status["execution_supported"] is False
@@ -210,3 +211,15 @@ def test_subfinder_parser_rejects_invalid_hosts_and_deduplicates():
     )
     assert len(parsed) == 1
     assert parsed[0]["value"] == "api.example.com"
+
+
+def test_dnsx_requires_at_least_one_record_type():
+    import pytest
+
+    adapter = DnsxAdapter(custom_path="/fake/path/dnsx")
+    with pytest.raises(ValueError, match="At least one DNS record type"):
+        adapter.validate_config({
+            "record_a": False,
+            "record_aaaa": False,
+            "record_cname": False,
+        })
