@@ -70,3 +70,36 @@ def test_generic_cli_adapter_refuses_unsafe_fallback_execution():
         adapter.build_argv(["https://example.com"], {})
     with pytest.raises(NotImplementedError, match="output parsing is not implemented"):
         adapter.parse_output('{"url":"https://example.com"}', "")
+
+
+
+def test_httpx_adapter_rejects_invalid_rate_and_timeout_configuration():
+    import pytest
+
+    adapter = HttpxAdapter(custom_path="/fake/path/httpx")
+    for config in (
+        {"rate_limit": True},
+        {"rate_limit": 0},
+        {"rate_limit": 51},
+        {"rate_limit": "5"},
+        {"timeout": 0},
+        {"timeout": 3601},
+        {"timeout": True},
+        {"all_sources": "yes"},
+    ):
+        with pytest.raises(ValueError):
+            adapter.validate_config(config)
+
+
+def test_subfinder_adapter_rejects_invalid_configuration():
+    import pytest
+
+    adapter = SubfinderAdapter(custom_path="/fake/path/subfinder")
+    for config in (
+        {"all_sources": "yes"},
+        {"timeout": 0},
+        {"timeout": 3601},
+        {"timeout": True},
+    ):
+        with pytest.raises(ValueError):
+            adapter.validate_config(config)
