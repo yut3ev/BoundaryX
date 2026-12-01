@@ -6,6 +6,7 @@ import pytest
 
 from boundaryx.jobs.process_supervisor import (
     MAX_OUTPUT_BYTES,
+    ProcessExecutionError,
     ProcessOutputLimitError,
     ProcessSupervisor,
     ProcessTimeoutError,
@@ -100,5 +101,5 @@ def test_supervisor_environment_uses_allowlist(monkeypatch):
     ],
 )
 def test_supervisor_rejects_invalid_argv_and_timeout(argv, timeout):
-    with pytest.raises(Exception):
+    with pytest.raises(ProcessExecutionError):
         ProcessSupervisor().run_command(argv, timeout_seconds=timeout)
