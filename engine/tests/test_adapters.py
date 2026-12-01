@@ -61,6 +61,7 @@ def test_tool_registry_manifest_loading():
     assert dnsx_status["egress_enforced"] is False
     assert dnsx_status["requires_external_egress_control"] is True
     assert dnsx_status["active_execution_allowed"] is False
+    assert dnsx_status["execution_blocked_reason"]
     httpx_status = registry.get_tool_status("httpx")
     assert httpx_status["active_execution_allowed"] is False
     assert httpx_status["requires_external_egress_control"] is True
