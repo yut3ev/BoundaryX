@@ -281,7 +281,7 @@ class Database:
         if path.exists() and path.stat().st_size > 0:
             with path.open("rb") as handle:
                 header = handle.read(16)
-            if header == b"SQLite format 3\\x00":
+            if header == b"SQLite format 3\x00":
                 backup_dir = path.parent / "backups"
                 backup_dir.mkdir(parents=True, exist_ok=True)
                 timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
