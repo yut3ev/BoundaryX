@@ -157,6 +157,12 @@ def test_dnsx_adapter_builds_bounded_dns_only_command_and_parses_answers():
     assert ("domain", "edge.example.net") in values
     assert len(parsed) == 4
 
+    malformed = adapter.parse_output(
+        '{"host":"bad host !","a":[],"cname":["not a valid hostname !"]}',
+        "",
+    )
+    assert malformed == []
+
 
 def test_dnsx_adapter_rejects_unsafe_configuration():
     import pytest
