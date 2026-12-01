@@ -69,11 +69,27 @@ export const ToolchainPage: React.FC = () => {
                   >
                     {tool.status}
                   </span>
-                  <span className="badge badge-unrated">{tool.network_activity.replace("_", " ")}</span>
+                  <span className="badge badge-unrated">{tool.network_activity.replace(/_/g, " ")}</span>
+                  {tool.execution_supported === false && (
+                    <span className="badge badge-unrated">Discovery only</span>
+                  )}
+                  {tool.active_execution_allowed === false && (
+                    <span className="badge badge-out-of-scope">Active execution blocked</span>
+                  )}
                 </div>
                 <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.3rem" }}>
                   Detected Version: <strong>{tool.detected_version}</strong> | Executable: <code>{tool.executable}</code>
                 </div>
+                {tool.execution_blocked_reason && (
+                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.35rem" }}>
+                    Safety gate: {tool.execution_blocked_reason}
+                  </div>
+                )}
+                {tool.execution_supported === false && (
+                  <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.35rem" }}>
+                    Binary detection is available; a dedicated execution adapter is not implemented.
+                  </div>
+                )}
               </div>
 
               <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
