@@ -16,7 +16,7 @@ An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKST
 ## 1. Feature Overview
 
 - **Scope Enforcement:** Validates job targets and re-checks discovered assets. The built-in HTTP client validates every redirect hop; third-party CLI tools require dedicated adapters and external egress controls for complete network-level enforcement. See [Security Boundaries](docs/SECURITY_BOUNDARIES.md).
-- **Toolchain Orchestration:** Dedicated execution adapters are currently available for Subfinder, ProjectDiscovery HTTPx, and dnsx. dnsx performs DNS resolution only. Other manifest tools are discoverable but intentionally blocked from execution until tool-specific argument validation, output parsing, and enforceable scope controls are implemented.
+- **Toolchain Orchestration:** Dedicated adapters are available for Subfinder, ProjectDiscovery HTTPx, and dnsx. dnsx performs DNS resolution only. Subfinder is provider-dependent passive; active HTTP/DNS adapters are currently fail-closed by the orchestrator until a verified OS-level per-process egress backend is integrated. Other manifest tools remain discovery-only.
 - **Traffic & Specification Importers:** Native ingestion of HTTP Archive (HAR 1.2), OpenAPI/Swagger 2.0/3.0 (safe YAML loader), CSV, and JSON traffic logs with automated credential scrubbing.
 - **Evidence Integrity & Audit Vault:** SHA-256 cryptographic hashing on all stored evidence items. Findings require mandatory human review and linked evidence before reaching verified status.
 - **Multi-Format Auditor-Ready Reporting:** Generates standalone HTML (with strict XSS escaping), Markdown, sanitized JSON, and CSV exports (with spreadsheet formula injection defense).
@@ -34,7 +34,7 @@ An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKST
 
 1. **Desktop Shell (`apps/desktop`):** Tauri v2 host window rendering a React 18 + TypeScript frontend styled with dark-first security UI across 10 specialized views: Overview, Programs, Assets, Jobs, Traffic, Test Planner, Findings, Reports, Toolchain, and Settings.
 2. **IPC Protocol Bridge:** High-performance newline-delimited JSON (NDJSON) over standard I/O (stdin/stdout) with a 10MB frame ceiling, structured event streaming, and an allowlisted command dispatcher. Operational logs are strictly routed to stderr.
-3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; database file is not encrypted at rest), process supervisor, job orchestrator, and security/redaction engines.
+3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; plaintext remains the default), process supervisor, job orchestrator, and security/redaction engines. An opt-in SQLCipher driver and explicit offline conversion API are available through `engine[encrypted-storage]`; the desktop app does not yet provision or retrieve encryption keys automatically.
 4. **Credential Vault:** Local encrypted store using OS Keyring integration with Fernet file vault fallback (`secrets.enc`). Keys and tokens are never written to SQLite, logs, or exports.
 
 ---
@@ -91,6 +91,9 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 
 # Install dependencies in editable mode
 pip install -e ".[dev]"
+
+# Optional: enable the SQLCipher storage driver (key management remains caller-owned)
+pip install -e ".[encrypted-storage]"
 
 # Run verified engine test suite
 pytest tests/ -v
