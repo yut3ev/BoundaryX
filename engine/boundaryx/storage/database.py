@@ -164,7 +164,9 @@ class Database:
         source_conn = sqlite3.connect(str(source))
         export_conn = None
         try:
-            source_conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            checkpoint = source_conn.execute("PRAGMA wal_checkpoint(TRUNCATE);").fetchone()
+            if checkpoint and checkpoint[0] != 0:
+                raise DatabaseEncryptionError("Could not checkpoint the source WAL; stop all database users and retry")
             with snapshot_conn:
                 source_conn.backup(snapshot_conn, pages=100)
             source_conn.close()
@@ -182,6 +184,9 @@ class Database:
                 backup_check.close()
 
             export_conn = driver.connect(str(snapshot))
+            # SQLCipher must be explicitly told that the export source is plaintext SQLite.
+            export_conn.execute("PRAGMA key = '';")
+            export_conn.execute("SELECT count(*) FROM sqlite_master;").fetchone()
             export_conn.execute(
                 "ATTACH DATABASE ? AS encrypted KEY ?;",
                 (str(encrypted_tmp), f"x'{encryption_key.hex()}'"),
