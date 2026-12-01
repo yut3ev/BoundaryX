@@ -60,7 +60,9 @@ def test_tool_registry_manifest_loading():
     assert dnsx_status["network_scope_enforcement"] == "preflight_only"
     assert dnsx_status["egress_enforced"] is False
     assert dnsx_status["requires_external_egress_control"] is True
+    assert dnsx_status["active_execution_allowed"] is False
     assert subfinder_status["network_scope_enforcement"] == "passive_provider_dependent"
+    assert subfinder_status["active_execution_allowed"] is True
 
     katana_status = registry.get_tool_status("katana")
     assert katana_status["execution_supported"] is False
