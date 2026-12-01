@@ -7,6 +7,7 @@ from boundaryx.adapters.base import ToolAdapter
 from boundaryx.domain.enums import AssetType, JobStatus
 from boundaryx.domain.models import Asset, AssetObservation, Job, JobEvent
 from boundaryx.scope.guard import ScopeGuard
+from boundaryx.security.egress import NetworkEgressPolicy
 from boundaryx.storage.repositories import AssetRepository, JobRepository, ScopeRuleRepository
 
 logger = logging.getLogger("boundaryx.jobs.orchestrator")
@@ -57,6 +58,7 @@ class JobOrchestrator:
             raise ValueError("max_concurrency must be between 1 and 32")
         self.max_concurrency = max_concurrency
         self.event_sink = event_sink
+        self.egress_policy = NetworkEgressPolicy()
         self.semaphore = threading.Semaphore(max_concurrency)
         self._cancel_tokens: Dict[str, threading.Event] = {}
         self._lock = threading.Lock()
@@ -146,6 +148,23 @@ class JobOrchestrator:
                 ):
                     raise ValueError("Job timeout must be an integer between 1 and 3600 seconds")
                 adapter.validate_config(job.config_json)
+                capabilities = adapter.capabilities()
+                egress_decision = self.egress_policy.evaluate(
+                    capabilities.get("network_activity")
+                )
+                if not egress_decision.allowed:
+                    self._emit_event(
+                        job.id,
+                        "error",
+                        "EGRESS_BLOCKED",
+                        egress_decision.reason,
+                        {"network_activity": capabilities.get("network_activity"),
+                         "enforcement": egress_decision.enforcement},
+                    )
+                    self.job_repo.update_status(
+                        job.id, JobStatus.FAILED, error_code="EGRESS_ENFORCEMENT_UNAVAILABLE"
+                    )
+                    return JobStatus.FAILED
 
                 # 2. Running Tool
                 self.job_repo.update_status(job.id, JobStatus.RUNNING)
