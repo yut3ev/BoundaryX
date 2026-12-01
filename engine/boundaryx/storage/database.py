@@ -113,8 +113,14 @@ class Database:
         """Creates a consistent online snapshot using the SQLite backup API."""
         dest = Path(destination_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        backup_conn = sqlite3.connect(str(dest))
+        if self._encryption_key is None:
+            backup_driver = sqlite3
+        else:
+            backup_driver = self._load_sqlcipher()
+        backup_conn = backup_driver.connect(str(dest))
         try:
+            if self._encryption_key is not None:
+                self._apply_key(backup_conn, self._encryption_key)
             with backup_conn:
                 self.conn.backup(backup_conn, pages=100)
             logger.info("Database backup created successfully at %s", dest)
@@ -168,7 +174,9 @@ class Database:
             shutil.copy2(snapshot, backup)
             backup_check = sqlite3.connect(str(backup))
             try:
-                backup_check.execute("PRAGMA integrity_check;").fetchone()
+                integrity = backup_check.execute("PRAGMA integrity_check;").fetchone()
+                if not integrity or str(integrity[0]).lower() != "ok":
+                    raise DatabaseEncryptionError("Plaintext recovery backup integrity check failed")
                 backup_check.execute("SELECT count(*) FROM sqlite_master;").fetchone()
             finally:
                 backup_check.close()
