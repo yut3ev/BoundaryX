@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from boundaryx.domain.enums import MatcherType, ScopeRuleType
+from boundaryx.domain.enums import FindingStatus, MatcherType, ScopeRuleType
 from boundaryx.domain.models import Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
 from boundaryx.scope.guard import ScopeGuard
@@ -62,6 +62,7 @@ class CommandDispatcher:
             "jobs.list_events": self._cmd_jobs_list_events,
             "findings.list": self._cmd_findings_list,
             "findings.get": self._cmd_findings_get,
+            "findings.update_status": self._cmd_findings_update_status,
             "settings.get": self._cmd_settings_get,
             "settings.set": self._cmd_settings_set,
             "settings.list": self._cmd_settings_list,
@@ -229,6 +230,33 @@ class CommandDispatcher:
             raise IPCError("INVALID_ARGUMENTS", "finding_id is required")
         finding = self.finding_repo.get(fid)
         return finding.model_dump() if finding else None
+
+    def _cmd_findings_update_status(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        finding_id = payload.get("finding_id")
+        raw_status = payload.get("new_status")
+        review_reason = payload.get("review_reason")
+        if not finding_id or not raw_status:
+            raise IPCError("INVALID_ARGUMENTS", "finding_id and new_status are required")
+        if not isinstance(review_reason, str) or not review_reason.strip():
+            raise IPCError("INVALID_ARGUMENTS", "A non-empty review_reason is required")
+        if len(review_reason) > 4000:
+            raise IPCError("INVALID_ARGUMENTS", "review_reason must not exceed 4000 characters")
+        try:
+            new_status = FindingStatus(raw_status)
+        except (TypeError, ValueError):
+            raise IPCError("INVALID_ARGUMENTS", "Unsupported finding status") from None
+
+        finding = self.finding_repo.get(finding_id)
+        if finding is None:
+            raise IPCError("NOT_FOUND", "Finding does not exist")
+        if new_status == FindingStatus.VERIFIED and not finding.evidence_ids:
+            raise IPCError("EVIDENCE_REQUIRED", "A finding must have linked evidence before it can be verified")
+
+        self.finding_repo.update_status(finding_id, new_status, review_reason.strip())
+        updated = self.finding_repo.get(finding_id)
+        if updated is None:
+            raise IPCError("INTERNAL_ERROR", "Finding disappeared after status update")
+        return updated.model_dump()
 
     def _cmd_settings_get(self, payload: Dict[str, Any]) -> Any:
         key = payload.get("key")
