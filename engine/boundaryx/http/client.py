@@ -1,8 +1,9 @@
-"""Hardened HTTP client with engine-level scope enforcement and redirect validation."""
+"""Hardened HTTP client with bounded I/O and per-hop scope enforcement."""
 
 from __future__ import annotations
 
 import logging
+import ssl
 from typing import Any, Dict, List, Optional
 import urllib.error
 import urllib.parse
@@ -16,19 +17,16 @@ logger = logging.getLogger(__name__)
 
 class ScopeDenialError(Exception):
     """Raised when an HTTP request or redirect violates the program scope guard."""
-    pass
+
+
+class ResponseTooLargeError(ValueError):
+    """Raised when a response exceeds the configured in-memory body limit."""
 
 
 class HardenedHttpResponse:
-    """Represents a sanitized HTTP response."""
+    """Represents a bounded HTTP response."""
 
-    def __init__(
-        self,
-        status_code: int,
-        headers: Dict[str, str],
-        body: bytes,
-        url: str,
-    ) -> None:
+    def __init__(self, status_code: int, headers: Dict[str, str], body: bytes, url: str) -> None:
         self.status_code = status_code
         self.headers = headers
         self.body = body
@@ -40,10 +38,9 @@ class HardenedHttpResponse:
 
 
 class HardenedHttpClient:
-    """
-    HTTP client that strictly validates scope at the engine level before dispatching
-    any packet. Intercepts every redirect hop to prevent open redirect and SSRF escapes.
-    """
+    """HTTP client that validates every redirect and bounds response memory use."""
+
+    REDIRECT_CODES = (301, 302, 303, 307, 308)
 
     def __init__(
         self,
@@ -52,19 +49,45 @@ class HardenedHttpClient:
         max_redirects: int = 5,
         verify_tls: bool = True,
         user_agent: str = "BoundaryX-Security-Engine/1.0",
+        max_response_bytes: int = 5 * 1024 * 1024,
     ) -> None:
+        if timeout <= 0:
+            raise ValueError("timeout must be greater than zero")
+        if not 0 <= max_redirects <= 20:
+            raise ValueError("max_redirects must be between 0 and 20")
+        if max_response_bytes <= 0:
+            raise ValueError("max_response_bytes must be greater than zero")
+
         self.guard = ScopeGuard(scope_rules)
         self.timeout = timeout
         self.max_redirects = max_redirects
         self.verify_tls = verify_tls
         self.user_agent = user_agent
+        self.max_response_bytes = max_response_bytes
+
+    @staticmethod
+    def _read_bounded(stream: Any, limit: int) -> bytes:
+        """Read at most limit bytes plus one sentinel byte, never an unbounded body."""
+        body = stream.read(limit + 1)
+        if len(body) > limit:
+            raise ResponseTooLargeError(f"HTTP response exceeded {limit} bytes")
+        return body
 
     def validate_url_in_scope(self, url: str) -> None:
-        """Validates that a URL is in scope. Raises ScopeDenialError if blocked."""
         decision = self.guard.validate_target(url)
         if not decision.is_in_scope:
             reason = decision.denial_reason or "Target out of scope"
             raise ScopeDenialError(f"Request blocked by engine ScopeGuard: {reason}")
+
+    def _build_opener(self) -> urllib.request.OpenerDirector:
+        class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        handlers: List[Any] = [NoRedirectHandler()]
+        context = ssl.create_default_context() if self.verify_tls else ssl._create_unverified_context()
+        handlers.append(urllib.request.HTTPSHandler(context=context))
+        return urllib.request.build_opener(*handlers)
 
     def request(
         self,
@@ -74,77 +97,68 @@ class HardenedHttpClient:
         data: Optional[bytes] = None,
         follow_redirects: bool = True,
     ) -> HardenedHttpResponse:
-        """Executes an HTTP request with mandatory scope check on initial request and every redirect hop."""
+        method = method.upper()
+        if not method.isalpha() or len(method) > 20:
+            raise ValueError("Invalid HTTP method")
         current_url = url
         self.validate_url_in_scope(current_url)
 
         req_headers = dict(headers or {})
-        if "User-Agent" not in req_headers:
+        if not any(key.lower() == "user-agent" for key in req_headers):
             req_headers["User-Agent"] = self.user_agent
 
         redirect_count = 0
+        current_method = method
+        current_data = data
+        opener = self._build_opener()
 
-        # Custom handler or loop to track redirects
         while True:
-            parsed = urllib.parse.urlparse(current_url)
-            if parsed.scheme not in ("http", "https"):
-                raise ScopeDenialError(f"Unsupported scheme: {parsed.scheme}")
+            parsed = urllib.parse.urlsplit(current_url)
+            if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+                raise ScopeDenialError(f"Unsupported or invalid URL: {current_url}")
 
             req = urllib.request.Request(
                 url=current_url,
-                data=data if (method.upper() in ("POST", "PUT", "PATCH") and redirect_count == 0) else None,
+                data=current_data,
                 headers=req_headers,
-                method=method.upper() if redirect_count == 0 else "GET",
+                method=current_method,
             )
-
-            # Use Opener with redirect handling disabled so we manually inspect each hop
-            class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-                def redirect_request(self, req, fp, code, msg, headers, newurl):
-                    return None
-
-            opener = urllib.request.build_opener(NoRedirectHandler)
 
             try:
                 with opener.open(req, timeout=self.timeout) as resp:
                     resp_headers = dict(resp.headers.items())
-                    body = resp.read()
-                    return HardenedHttpResponse(
-                        status_code=resp.status,
-                        headers=resp_headers,
-                        body=body,
-                        url=current_url,
-                    )
-            except urllib.error.HTTPError as e:
-                # Check if it's a redirect (301, 302, 303, 307, 308)
-                if e.code in (301, 302, 303, 307, 308) and follow_redirects:
-                    if redirect_count >= self.max_redirects:
-                        raise ScopeDenialError(f"Too many redirects (exceeded limit of {self.max_redirects})")
+                    body = self._read_bounded(resp, self.max_response_bytes)
+                    return HardenedHttpResponse(resp.status, resp_headers, body, current_url)
+            except urllib.error.HTTPError as exc:
+                try:
+                    if exc.code in self.REDIRECT_CODES and follow_redirects:
+                        if redirect_count >= self.max_redirects:
+                            raise ScopeDenialError(
+                                f"Too many redirects (exceeded limit of {self.max_redirects})"
+                            )
+                        location = exc.headers.get("Location") if exc.headers else None
+                        if not location:
+                            raise ScopeDenialError("Redirect response missing Location header")
 
-                    location = e.headers.get("Location")
-                    if not location:
-                        raise ScopeDenialError("Redirect response missing Location header")
+                        next_url = urllib.parse.urljoin(current_url, location)
+                        hop = self.guard.validate_redirect(current_url, next_url)
+                        if not hop.is_in_scope:
+                            reason = hop.denial_reason or "Redirect target out of scope"
+                            raise ScopeDenialError(
+                                f"Request blocked by engine ScopeGuard: {reason}"
+                            )
 
-                    # Handle relative redirects
-                    next_url = urllib.parse.urljoin(current_url, location)
+                        if exc.code == 303 or (exc.code in (301, 302) and current_method == "POST"):
+                            current_method, current_data = "GET", None
+                        current_url = next_url
+                        redirect_count += 1
+                        continue
 
-                    # Validate redirect hop against scope guard
-                    hop_decision = self.guard.validate_redirect(current_url, next_url)
-                    if not hop_decision.is_in_scope:
-                        reason = hop_decision.denial_reason or "Redirect target out of scope"
-                        raise ScopeDenialError(f"Request blocked by engine ScopeGuard: {reason}")
-
-                    current_url = next_url
-                    redirect_count += 1
-                    continue
-                else:
-                    resp_headers = dict(e.headers.items()) if e.headers else {}
-                    body = e.read() if hasattr(e, "read") else b""
-                    return HardenedHttpResponse(
-                        status_code=e.code,
-                        headers=resp_headers,
-                        body=body,
-                        url=current_url,
-                    )
+                    resp_headers = dict(exc.headers.items()) if exc.headers else {}
+                    body = self._read_bounded(exc, self.max_response_bytes)
+                    return HardenedHttpResponse(exc.code, resp_headers, body, current_url)
+                finally:
+                    exc.close()
 
     def get(self, url: str, **kwargs: Any) -> HardenedHttpResponse:
         return self.request("GET", url, **kwargs)
