@@ -34,7 +34,7 @@ An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKST
 
 1. **Desktop Shell (`apps/desktop`):** Tauri v2 host window rendering a React 18 + TypeScript frontend styled with dark-first security UI across 10 specialized views: Overview, Programs, Assets, Jobs, Traffic, Test Planner, Findings, Reports, Toolchain, and Settings.
 2. **IPC Protocol Bridge:** High-performance newline-delimited JSON (NDJSON) over standard I/O (stdin/stdout) with a 10MB frame ceiling, structured event streaming, and an allowlisted command dispatcher. Operational logs are strictly routed to stderr.
-3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; plaintext remains the default), process supervisor, job orchestrator, and security/redaction engines. An opt-in SQLCipher driver and explicit offline conversion API are available through `engine[encrypted-storage]`; the desktop app does not yet provision or retrieve encryption keys automatically.
+3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; plaintext remains the default), process supervisor, job orchestrator, and security/redaction engines. An opt-in SQLCipher driver and explicit offline conversion API are available after installing `sqlcipher3-binary`; the desktop app does not yet provision or retrieve encryption keys automatically.
 4. **Credential Vault:** Local encrypted store using OS Keyring integration with Fernet file vault fallback (`secrets.enc`). Keys and tokens are never written to SQLite, logs, or exports.
 
 ---
@@ -92,8 +92,8 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 # Install dependencies in editable mode
 pip install -e ".[dev]"
 
-# Optional: enable the SQLCipher storage driver (key management remains caller-owned)
-pip install -e ".[encrypted-storage]"
+# Optional: install the SQLCipher driver (key management remains caller-owned)
+pip install sqlcipher3-binary
 
 # Run verified engine test suite
 pytest tests/ -v
