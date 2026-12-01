@@ -127,7 +127,7 @@ def test_scope_preflight_rejects_invalid_or_unknown_program_input(tmp_path):
 
         control_char = dispatch(dispatcher, {
             "program_id": program.id,
-            "targets": ["example.com\\nmalicious"],
+            "targets": ["example.com\nmalicious"],
         })
         assert control_char.success is False
         assert control_char.error["code"] == "INVALID_ARGUMENTS"
