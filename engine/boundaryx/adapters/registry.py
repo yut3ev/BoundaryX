@@ -174,6 +174,13 @@ class ToolRegistry:
             "active_execution_allowed": tool_spec.get("network_activity", "unspecified") in {
                 "passive", "provider_dependent_passive", "passive_provider_dependent"
             },
+            "execution_blocked_reason": (
+                "No verified OS-level per-process egress enforcement backend is configured"
+                if tool_spec.get("network_activity", "unspecified") not in {
+                    "passive", "provider_dependent_passive", "passive_provider_dependent"
+                }
+                else None
+            ),
         }
 
     def list_all_tools(self) -> List[Dict[str, Any]]:
