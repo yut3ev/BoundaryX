@@ -4,6 +4,7 @@ import re
 from typing import Any, Dict, List
 
 from boundaryx.adapters.base import ToolAdapter
+from boundaryx.scope.canonicalizer import parse_and_canonicalize_target
 
 
 class DnsxAdapter(ToolAdapter):
@@ -67,7 +68,13 @@ class DnsxAdapter(ToolAdapter):
         if config.get("record_cname", True):
             argv.append("-cname")
         for target in targets:
-            argv.extend(["-d", target])
+            host, _, _, _ = parse_and_canonicalize_target(target)
+            try:
+                ipaddress.ip_address(host.strip("[]"))
+            except ValueError:
+                argv.extend(["-d", host])
+            else:
+                raise ValueError("dnsx accepts domain targets only; IP literals are not DNS names")
         return argv
 
     def parse_output(self, stdout: str, stderr: str) -> List[Dict[str, Any]]:
