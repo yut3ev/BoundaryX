@@ -3,6 +3,7 @@ import tempfile
 
 import pytest
 
+from boundaryx.domain.models import Finding, Program
 from boundaryx.ipc.dispatcher import CommandDispatcher
 from boundaryx.ipc.protocol import (
     MAX_PAYLOAD_BYTES,
@@ -87,3 +88,47 @@ def test_ipc_dispatcher_execution():
             assert bad_resp.error["code"] == "COMMAND_NOT_FOUND"
         finally:
             db.close()
+
+
+
+def test_finding_status_update_requires_reason_and_evidence_for_verification(tmp_path: Path):
+    db = Database(tmp_path / "finding-ipc.db")
+    try:
+        migrations_dir = Path(__file__).resolve().parent.parent / "migrations"
+        MigrationRunner(db, migrations_dir).run_pending_migrations()
+        programs = ProgramRepository(db)
+        findings = FindingRepository(db)
+        program = programs.create(Program(name="IPC finding test"))
+        finding = findings.create(
+            Finding(program_id=program.id, title="Candidate", category="authorization")
+        )
+        dispatcher = CommandDispatcher(
+            program_repo=programs,
+            scope_repo=ScopeRuleRepository(db),
+            asset_repo=AssetRepository(db),
+            job_repo=JobRepository(db),
+            finding_repo=findings,
+            settings_repo=SettingsRepository(db),
+            audit_repo=AuditRepository(db),
+        )
+
+        verify_req = parse_ipc_line(
+            '{"request_id":"verify","command":"findings.update_status",'
+            f'"payload":{{"finding_id":"{finding.id}","new_status":"verified",'
+            '"review_reason":"Reviewed manually"}}}'
+        )
+        verify_resp = dispatcher.dispatch(verify_req)
+        assert verify_resp.success is False
+        assert verify_resp.error["code"] == "EVIDENCE_REQUIRED"
+
+        review_req = parse_ipc_line(
+            '{"request_id":"review","command":"findings.update_status",'
+            f'"payload":{{"finding_id":"{finding.id}","new_status":"false_positive",'
+            '"review_reason":"Reproduced and ruled out"}}}'
+        )
+        review_resp = dispatcher.dispatch(review_req)
+        assert review_resp.success is True
+        assert review_resp.data["status"] == "false_positive"
+        assert review_resp.data["review_reason"] == "Reproduced and ruled out"
+    finally:
+        db.close()
