@@ -82,7 +82,7 @@ try {
 
   // Verify exported Markdown and CSV are real downloadable files with correct line endings.
   await functionalPage.locator("aside.sidebar nav button").nth(7).click();
-  await functionalPage.locator("select.form-input").selectOption("markdown");
+  await functionalPage.locator(".page-body select.form-input").selectOption("markdown");
   const [markdownDownload] = await Promise.all([
     functionalPage.waitForEvent("download"),
     functionalPage.getByRole("button", { name: /Export Report/ }).click()
@@ -92,7 +92,7 @@ try {
   const markdown = await fs.readFile(markdownPath, "utf8");
   if (!markdown.includes("\nGenerated:")) throw new Error("Markdown report is missing real line breaks.");
 
-  await functionalPage.locator("select.form-input").selectOption("csv");
+  await functionalPage.locator(".page-body select.form-input").selectOption("csv");
   const [csvDownload] = await Promise.all([
     functionalPage.waitForEvent("download"),
     functionalPage.getByRole("button", { name: /Export Report/ }).click()
