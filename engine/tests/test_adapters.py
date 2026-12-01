@@ -50,3 +50,23 @@ def test_tool_registry_manifest_loading():
     subfinder_status = registry.get_tool_status("subfinder")
     assert subfinder_status["id"] == "subfinder"
     assert subfinder_status["network_activity"] == "provider_dependent_passive"
+
+
+
+def test_generic_cli_adapter_refuses_unsafe_fallback_execution():
+    from boundaryx.adapters.registry import GenericCliAdapter
+
+    adapter = GenericCliAdapter(
+        tool_id="katana",
+        executable="katana",
+        capability="bounded_web_crawl",
+        network_activity="active_http",
+    )
+    import pytest
+
+    with pytest.raises(NotImplementedError, match="dedicated, validated adapter"):
+        adapter.validate_config({})
+    with pytest.raises(NotImplementedError, match="generic CLI argument construction is unsafe"):
+        adapter.build_argv(["https://example.com"], {})
+    with pytest.raises(NotImplementedError, match="output parsing is not implemented"):
+        adapter.parse_output('{"url":"https://example.com"}', "")
