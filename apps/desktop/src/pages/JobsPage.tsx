@@ -122,7 +122,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
         {preflightNotice && <div className="notice notice-info" role="status" style={{ marginTop: "0.75rem" }}>{preflightNotice}</div>}
       </div>
       <div className="notice notice-warning">
-        Job history and recorded events are available. New job creation and cancellation remain disabled until the engine exposes a fully integrated, scope-checked execution workflow.
+        Scope-only preflight jobs are available above. Actual Recon tool execution and cancellation remain disabled until a fully integrated, scope-checked workflow and required egress controls are available.
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -141,7 +141,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
               {jobs.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
-                    No recon jobs are recorded. Job creation is currently unavailable in desktop IPC.
+                    No jobs are recorded yet. Run a Scope Preflight above; scanner execution is not enabled.
                   </td>
                 </tr>
               ) : (
