@@ -24,6 +24,11 @@ def test_http_response_reader_enforces_limit_before_full_read():
         {"max_redirects": 21},
         {"max_response_bytes": 0},
         {"max_response_bytes": -1},
+        {"timeout": True},
+        {"timeout": float("nan")},
+        {"max_redirects": True},
+        {"max_response_bytes": True},
+        {"allow_private_networks": "yes"},
     ],
 )
 def test_http_client_rejects_unsafe_resource_limits(kwargs):
