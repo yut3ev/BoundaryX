@@ -1,5 +1,4 @@
 from pathlib import Path
-import tempfile
 
 from boundaryx.domain.enums import JobStatus, MatcherType, ScopeRuleType
 from boundaryx.domain.models import Program, ScopeRule

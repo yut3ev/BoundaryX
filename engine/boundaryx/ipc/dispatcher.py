@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
-from boundaryx.domain.models import Program, ScopeRule
+from boundaryx.domain.models import Job, JobEvent, Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
 from boundaryx.scope.guard import ScopeGuard
 from boundaryx.storage.repositories import (
