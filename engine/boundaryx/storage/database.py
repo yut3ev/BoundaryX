@@ -243,6 +243,8 @@ class Database:
         """Load or securely provision a per-database key in the OS credential manager."""
         try:
             import keyring
+            from boundaryx.security.keyring_utils import ensure_secure_keyring_backend
+            ensure_secure_keyring_backend(keyring)
         except ImportError as exc:
             raise DatabaseEncryptionError(
                 "OS keyring support requires the optional 'os-keyring' extra"
