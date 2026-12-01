@@ -28,6 +28,9 @@ dependencies = [
 encrypted-storage = [
     "sqlcipher3-binary>=0.5.4",
 ]
+os-keyring = [
+    "keyring>=25.0",
+]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
