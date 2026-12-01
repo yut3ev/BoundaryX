@@ -193,3 +193,50 @@ def test_orchestrator_blocks_active_network_adapter_without_egress_backend():
             assert asset_repo.list_by_program(prog_id) == []
         finally:
             db.close()
+
+
+def test_orchestrator_requires_positive_egress_controller_attestation():
+    class VerifiedTestEgressController:
+        def is_enforced(self, *, targets, network_activity):
+            return targets == ["example.com"] and network_activity == "active_http"
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db = Database(Path(tmpdir) / "egress_attested_test.db")
+        try:
+            migrations_dir = Path(__file__).resolve().parent.parent / "migrations"
+            MigrationRunner(db, migrations_dir).run_pending_migrations()
+            job_repo = JobRepository(db)
+            scope_repo = ScopeRuleRepository(db)
+            asset_repo = AssetRepository(db)
+            prog_repo = ProgramRepository(db)
+            prog_id = "egress-attested-prog"
+            prog_repo.create(Program(id=prog_id, name="Egress Attested Test"))
+            scope_repo.create(
+                ScopeRule(
+                    program_id=prog_id,
+                    rule_type=ScopeRuleType.INCLUDE,
+                    matcher_type=MatcherType.DOMAIN,
+                    pattern="example.com",
+                    wildcard=True,
+                )
+            )
+            job = Job(program_id=prog_id, job_type=JobType.SUBDOMAIN_DISCOVERY)
+            job_repo.create(job)
+            adapter = MockSubprocessAdapter()
+            adapter.capabilities = lambda: {
+                "name": "MockActiveTool",
+                "network_activity": "active_http",
+            }
+            status = JobOrchestrator(
+                job_repo,
+                scope_repo,
+                asset_repo,
+                egress_enforcer=VerifiedTestEgressController(),
+            ).run_adapter_job_sync(job, adapter, ["example.com"])
+            assert status == JobStatus.COMPLETED
+            assert any(
+                event.event_type == "JOB_FINISHED"
+                for event in job_repo.list_events(job.id)
+            )
+        finally:
+            db.close()
