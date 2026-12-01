@@ -72,6 +72,7 @@ try {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(testHar))
   });
+  await functionalPage.getByText(/redaction-test\.har: 1 records parsed locally/).waitFor();
   const trafficText = await functionalPage.locator("body").innerText();
   for (const secret of ["password123", "query-secret", "bearer-secret", "header-secret", "body-secret"]) {
     if (trafficText.includes(secret)) throw new Error("Imported HAR leaked a secret value: " + secret);
