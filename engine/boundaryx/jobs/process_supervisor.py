@@ -90,7 +90,7 @@ class ProcessSupervisor:
         """
         if not isinstance(argv, list) or not argv or not isinstance(argv[0], str) or not argv[0]:
             raise ProcessExecutionError("Argv must be a non-empty list of strings")
-        if any(not isinstance(arg, str) or "\\x00" in arg for arg in argv):
+        if any(not isinstance(arg, str) or chr(0) in arg for arg in argv):
             raise ProcessExecutionError("Every argv item must be a string without NUL bytes")
         if (
             isinstance(timeout_seconds, bool)
