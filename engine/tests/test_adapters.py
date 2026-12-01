@@ -57,6 +57,9 @@ def test_tool_registry_manifest_loading():
 
     dnsx_status = registry.get_tool_status("dnsx")
     assert dnsx_status["execution_supported"] is True
+    assert dnsx_status["network_scope_enforcement"] == "preflight_only"
+    assert dnsx_status["egress_enforced"] is False
+    assert dnsx_status["requires_external_egress_control"] is True
 
     katana_status = registry.get_tool_status("katana")
     assert katana_status["execution_supported"] is False
@@ -179,3 +182,31 @@ def test_dnsx_adapter_rejects_unsafe_configuration():
     ):
         with pytest.raises(ValueError):
             adapter.validate_config(config)
+
+
+def test_subfinder_canonicalizes_targets_and_rejects_ip_literals():
+    import pytest
+
+    adapter = SubfinderAdapter(custom_path="/fake/path/subfinder")
+    argv = adapter.build_argv(
+        ["https://Example.COM:443/path", "example.com", "api.example.com"],
+        {},
+    )
+    domains = [argv[index + 1] for index, value in enumerate(argv[:-1]) if value == "-d"]
+    assert domains == ["example.com", "api.example.com"]
+
+    with pytest.raises(ValueError, match="IP literals"):
+        adapter.build_argv(["192.0.2.10"], {})
+
+
+def test_subfinder_parser_rejects_invalid_hosts_and_deduplicates():
+    adapter = SubfinderAdapter(custom_path="/fake/path/subfinder")
+    parsed = adapter.parse_output(
+        '{"host":"API.Example.com.","source":"one"}\\n'
+        '{"host":"api.example.com","source":"two"}\\n'
+        '{"host":"bad host !","source":"invalid"}\\n'
+        '{"host":"192.0.2.1","source":"ip"}',
+        "",
+    )
+    assert len(parsed) == 1
+    assert parsed[0]["value"] == "api.example.com"
