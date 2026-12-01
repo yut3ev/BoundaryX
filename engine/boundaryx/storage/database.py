@@ -201,10 +201,11 @@ class Database:
             finally:
                 verify.close()
 
-            os.replace(encrypted_tmp, source)
-            # Remove old plaintext WAL sidecars after the caller has stopped all DB users.
+            # Remove old plaintext WAL sidecars before the atomic replacement.
+            # The snapshot already includes committed WAL content via SQLite backup.
             for suffix in ("-wal", "-shm"):
                 Path(str(source) + suffix).unlink(missing_ok=True)
+            os.replace(encrypted_tmp, source)
             logger.warning(
                 "Database encrypted in place; plaintext recovery backup retained at %s",
                 backup,
