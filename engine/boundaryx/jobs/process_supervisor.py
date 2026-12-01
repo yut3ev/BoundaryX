@@ -88,10 +88,16 @@ class ProcessSupervisor:
         Exceeding MAX_OUTPUT_BYTES on either stream terminates the process and
         raises ProcessOutputLimitError rather than silently truncating output.
         """
-        if not argv or not argv[0]:
-            raise ProcessExecutionError("Argv array cannot be empty")
-        if timeout_seconds <= 0:
-            raise ProcessExecutionError("timeout_seconds must be greater than zero")
+        if not isinstance(argv, list) or not argv or not isinstance(argv[0], str) or not argv[0]:
+            raise ProcessExecutionError("Argv must be a non-empty list of strings")
+        if any(not isinstance(arg, str) or "\\x00" in arg for arg in argv):
+            raise ProcessExecutionError("Every argv item must be a string without NUL bytes")
+        if (
+            isinstance(timeout_seconds, bool)
+            or not isinstance(timeout_seconds, int)
+            or not 1 <= timeout_seconds <= 3600
+        ):
+            raise ProcessExecutionError("timeout_seconds must be an integer between 1 and 3600")
 
         creationflags = 0
         popen_options = {}
