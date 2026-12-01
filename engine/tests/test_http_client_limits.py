@@ -1,8 +1,9 @@
 import io
+import socket
 
 import pytest
 
-from boundaryx.http.client import HardenedHttpClient, ResponseTooLargeError
+from boundaryx.http.client import HardenedHttpClient, ResponseTooLargeError, ScopeDenialError
 
 
 def test_http_response_reader_enforces_limit_before_full_read():
@@ -28,3 +29,40 @@ def test_http_response_reader_enforces_limit_before_full_read():
 def test_http_client_rejects_unsafe_resource_limits(kwargs):
     with pytest.raises(ValueError):
         HardenedHttpClient([], **kwargs)
+
+
+def test_http_client_rejects_private_dns_answers_by_default(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type: [
+            (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("127.0.0.1", port))
+        ],
+    )
+    client = HardenedHttpClient([])
+    with pytest.raises(ScopeDenialError, match="Non-public destination"):
+        client._resolve_pinned_addresses("example.com", 443)
+
+
+def test_http_client_allows_private_dns_only_when_explicitly_enabled(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type: [
+            (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("127.0.0.1", port))
+        ],
+    )
+    client = HardenedHttpClient([], allow_private_networks=True)
+    assert client._resolve_pinned_addresses("example.com", 443) == ["127.0.0.1"]
+
+
+def test_http_client_returns_public_addresses_for_connection_pinning(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, type: [
+            (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("8.8.8.8", port))
+        ],
+    )
+    client = HardenedHttpClient([])
+    assert client._resolve_pinned_addresses("example.com", 443) == ["8.8.8.8"]
