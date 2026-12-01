@@ -168,11 +168,11 @@ class ToolRegistry:
                 else "preflight_only"
             ),
             "egress_enforced": False,
-            "requires_external_egress_control": tool_spec.get("network_activity", "passive") in {
-                "active_dns", "active_http", "active_network"
+            "requires_external_egress_control": tool_spec.get("network_activity", "unspecified") not in {
+                "passive", "provider_dependent_passive", "passive_provider_dependent"
             },
-            "active_execution_allowed": tool_spec.get("network_activity", "passive") not in {
-                "active_dns", "active_http", "active_network"
+            "active_execution_allowed": tool_spec.get("network_activity", "unspecified") in {
+                "passive", "provider_dependent_passive", "passive_provider_dependent"
             },
         }
 
