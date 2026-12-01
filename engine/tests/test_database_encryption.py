@@ -103,3 +103,15 @@ def test_database_and_backup_files_are_owner_only(tmp_path: Path):
         assert backup_path.stat().st_mode & 0o777 == 0o600
     finally:
         db.close()
+
+
+def test_database_backup_refuses_to_overwrite_existing_file(tmp_path: Path):
+    db = Database(tmp_path / "source.db")
+    destination = tmp_path / "existing-backup.db"
+    destination.write_bytes(b"preserve-this")
+    try:
+        with pytest.raises(FileExistsError, match="Refusing to overwrite"):
+            db.backup(destination)
+    finally:
+        db.close()
+    assert destination.read_bytes() == b"preserve-this"
