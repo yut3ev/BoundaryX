@@ -48,6 +48,9 @@ class SecretStore:
                 key = stored.encode("ascii")
                 if legacy_key is not None and legacy_key != key:
                     raise RuntimeError("OS keyring key conflicts with the legacy local key file")
+                self.key_storage = "os_keyring"
+                if self.master_key_file.exists():
+                    self.master_key_file.unlink()
                 return key
 
             key = legacy_key or Fernet.generate_key()
