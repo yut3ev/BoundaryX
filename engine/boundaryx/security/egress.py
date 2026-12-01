@@ -23,10 +23,8 @@ class EgressDecision:
 class NetworkEgressPolicy:
     """Conservative policy gate; active traffic is denied without real isolation."""
 
-    def __init__(self, backend_verified: bool = False) -> None:
-        # A boolean supplied by a caller is not proof of firewall enforcement.
-        # Keep this false until a trusted platform backend owns process launch.
-        self._backend_verified = False
+    def __init__(self) -> None:
+        pass
 
     def evaluate(self, network_activity: str | None) -> EgressDecision:
         activity = (network_activity or "unspecified").strip().lower()
