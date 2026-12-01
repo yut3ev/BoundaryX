@@ -112,6 +112,10 @@ def test_subfinder_adapter_rejects_invalid_configuration():
         {"timeout": 0},
         {"timeout": 3601},
         {"timeout": True},
+        {"rate_limit": 0},
+        {"rate_limit": 21},
+        {"rate_limit": True},
+        {"rate_limit": "4"},
     ):
         with pytest.raises(ValueError):
             adapter.validate_config(config)
