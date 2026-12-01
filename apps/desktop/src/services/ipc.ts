@@ -113,11 +113,7 @@ class IPCClient {
     }
 
     if (command === "programs.list") {
-      if (items.length === 0) {
-        // Seed default program for empty workbench preview
-        items = [{ id: "p-default", name: "Acme Bug Bounty", policy_url: "https://hackerone.com/acme", created_at: new Date().toISOString() }];
-        localStorage.setItem(storageKey, JSON.stringify(items));
-      }
+      // Browser preview starts empty; never seed a fictional customer/program.
       return items as unknown as T;
     }
 
@@ -156,29 +152,17 @@ class IPCClient {
     }
 
     if (command === "scope.evaluate") {
-      const target = (payload.target || "").toLowerCase();
-      const isOut = target.includes("evil") || target.includes("notallowed");
-      return {
-        is_in_scope: !isOut,
-        status: !isOut ? "in_scope" : "out_of_scope",
-        canonical_host: target.replace(/^https?:\/\//, "").split("/")[0],
-        canonical_path: "/",
-        denial_reason: isOut ? "Target matches explicit exclusion boundary" : undefined,
-      } as unknown as T;
+      const rawTarget = String(payload.target || "");
+      let host = "";
+      try { host = new URL(rawTarget.includes("://") ? rawTarget : "https://" + rawTarget).hostname.toLowerCase(); } catch { /* invalid input remains unknown */ }
+      return { is_in_scope: false, status: "unknown", canonical_host: host, canonical_path: "/", denial_reason: "Browser preview does not execute the real ScopeGuard. Open Tauri for an authoritative decision." } as unknown as T;
     }
 
     if (command === "tools.registry") {
-      return [
-        { id: "subfinder", title: "Subfinder", executable: "subfinder", status: "installed", detected_version: "v2.6.8", is_healthy: true, health_message: "Ready", active_by_default: false, network_activity: "passive_provider_dependent", execution_supported: true, network_scope_enforcement: "passive_provider_dependent", egress_enforced: false, active_execution_allowed: true },
-        { id: "dnsx", title: "dnsx", executable: "dnsx", status: "installed", detected_version: "v1.2.1", is_healthy: true, health_message: "Dedicated adapter; execution blocked", active_by_default: false, network_activity: "active_dns", execution_supported: true, network_scope_enforcement: "preflight_only", egress_enforced: false, requires_external_egress_control: true, active_execution_allowed: false, execution_blocked_reason: "No verified OS-level egress controller is configured" },
-        { id: "httpx", title: "httpx", executable: "httpx", status: "installed", detected_version: "v1.6.9", is_healthy: true, health_message: "Dedicated adapter; execution blocked", active_by_default: false, network_activity: "active_http", execution_supported: true, network_scope_enforcement: "preflight_only", egress_enforced: false, requires_external_egress_control: true, active_execution_allowed: false, execution_blocked_reason: "No verified OS-level egress controller is configured" },
-        { id: "katana", title: "Katana", executable: "katana", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Dedicated adapter not implemented", active_by_default: false, network_activity: "active_http", execution_supported: false, active_execution_allowed: false, execution_blocked_reason: "Dedicated execution adapter is not implemented" },
-        { id: "nuclei", title: "Nuclei", executable: "nuclei", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Dedicated adapter not implemented", active_by_default: false, network_activity: "active_http", execution_supported: false, active_execution_allowed: false, execution_blocked_reason: "Dedicated execution adapter is not implemented" },
-        { id: "ffuf", title: "ffuf", executable: "ffuf", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Dedicated adapter not implemented", active_by_default: false, network_activity: "active_http", execution_supported: false, active_execution_allowed: false, execution_blocked_reason: "Dedicated execution adapter is not implemented" },
-      ] as unknown as T;
+      return [] as unknown as T;
     }
 
-    return [] as unknown as T;
+    throw new Error(`Command "${command}" is unavailable in browser preview. Run the Tauri desktop application to use the engine.`);
   }
 }
 
