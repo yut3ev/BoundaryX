@@ -86,3 +86,19 @@ def test_supervisor_environment_uses_allowlist(monkeypatch):
     assert env.get("SSL_CERT_FILE") == "/etc/ssl/cert.pem"
     assert "GEMINI_API_KEY" not in env
     assert "CUSTOM_SECRET_TOKEN" not in env
+
+
+
+@pytest.mark.parametrize(
+    "argv,timeout",
+    [
+        ([], 10),
+        ([sys.executable, "bad\x00argument"], 10),
+        ([sys.executable, "-c", "pass"], 0),
+        ([sys.executable, "-c", "pass"], True),
+        ([sys.executable, "-c", "pass"], 3601),
+    ],
+)
+def test_supervisor_rejects_invalid_argv_and_timeout(argv, timeout):
+    with pytest.raises(Exception):
+        ProcessSupervisor().run_command(argv, timeout_seconds=timeout)
