@@ -28,7 +28,7 @@ def _load_sqlcipher():
 
 def _apply_sqlcipher_key(connection: Any, key: bytes) -> None:
     if not isinstance(key, bytes) or len(key) != 32:
-        raise DatabaseEncryptionError("SQLCipher database keys must be at least 32 bytes")
+        raise DatabaseEncryptionError("SQLCipher database keys must be exactly 32 bytes (at least 32 bytes required)")
     # Hex encoding avoids SQL/PRAGMA injection and preserves arbitrary key bytes.
     connection.execute(f'PRAGMA key = "x\'{key.hex()}\'"')
     version = connection.execute("PRAGMA cipher_version;").fetchone()
@@ -47,7 +47,7 @@ class Database:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         if encryption_key is not None and (
-            not isinstance(encryption_key, bytes) or len(encryption_key) < 32
+            not isinstance(encryption_key, bytes) or len(encryption_key) != 32
         ):
             raise DatabaseEncryptionError("SQLCipher database keys must be at least 32 bytes")
         self._encryption_key = encryption_key
@@ -72,8 +72,12 @@ class Database:
                 connection.execute("PRAGMA foreign_keys = ON;")
                 connection.execute("PRAGMA journal_mode = WAL;")
                 connection.execute("PRAGMA synchronous = NORMAL;")
-        except Exception:
+        except Exception as exc:
             connection.close()
+            if self._encryption_key is not None and not isinstance(exc, DatabaseEncryptionError):
+                raise DatabaseEncryptionError(
+                    "Unable to open encrypted database: wrong key or invalid encrypted database"
+                ) from exc
             raise
         self._connection = connection
 
@@ -130,7 +134,7 @@ class Database:
         if self.is_encrypted:
             raise DatabaseEncryptionError("Source database is already encrypted")
         if not isinstance(encryption_key, bytes) or len(encryption_key) != 32:
-            raise ValueError("SQLCipher database keys must be exactly 32 random bytes")
+            raise DatabaseEncryptionError("SQLCipher database keys must be exactly 32 bytes (at least 32 bytes required)")
         dest = Path(destination_path)
         if dest.resolve() == self.db_path.resolve():
             raise DatabaseEncryptionError("Encrypted destination must differ from the source database")
@@ -212,7 +216,18 @@ class Database:
                 logger.warning("Plaintext pre-encryption backup retained at %s", backup)
             raise
         finally:
+            try:
+                db.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            except Exception:
+                pass
             db.close()
+
+        # Remove only stale sidecars for the checkpointed source before the
+        # atomic swap; otherwise an old plaintext WAL could be replayed.
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(str(source) + suffix)
+            if sidecar.exists():
+                sidecar.unlink()
 
         try:
             os.replace(temp_path, source)
