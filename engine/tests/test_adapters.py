@@ -50,6 +50,11 @@ def test_tool_registry_manifest_loading():
     subfinder_status = registry.get_tool_status("subfinder")
     assert subfinder_status["id"] == "subfinder"
     assert subfinder_status["network_activity"] == "provider_dependent_passive"
+    assert subfinder_status["execution_supported"] is True
+
+    katana_status = registry.get_tool_status("katana")
+    assert katana_status["execution_supported"] is False
+    assert "dedicated execution adapter" in katana_status["health_message"]
 
 
 
