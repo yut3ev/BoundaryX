@@ -70,3 +70,19 @@ def test_supervisor_enforces_output_limit_during_execution():
     script = f"import sys; sys.stdout.write('x' * {MAX_OUTPUT_BYTES + 1}); sys.stdout.flush()"
     with pytest.raises(ProcessOutputLimitError):
         supervisor.run_command([sys.executable, "-c", script], timeout_seconds=10)
+
+
+
+def test_supervisor_environment_uses_allowlist(monkeypatch):
+    monkeypatch.setenv("PATH", "/usr/bin")
+    monkeypatch.setenv("HOME", "/tmp/boundaryx")
+    monkeypatch.setenv("GEMINI_API_KEY", "must-not-leak")
+    monkeypatch.setenv("CUSTOM_SECRET_TOKEN", "must-not-leak")
+    monkeypatch.setenv("SSL_CERT_FILE", "/etc/ssl/cert.pem")
+
+    env = ProcessSupervisor.get_sanitized_env()
+    assert env.get("PATH") == "/usr/bin"
+    assert env.get("HOME") == "/tmp/boundaryx"
+    assert env.get("SSL_CERT_FILE") == "/etc/ssl/cert.pem"
+    assert "GEMINI_API_KEY" not in env
+    assert "CUSTOM_SECRET_TOKEN" not in env
