@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+import hashlib
 import logging
 import os
 from pathlib import Path
@@ -228,12 +229,11 @@ class Database:
 
         # Remove only stale sidecars for the checkpointed source before the
         # atomic swap; otherwise an old plaintext WAL could be replayed.
-        for suffix in ("-wal", "-shm"):
-            sidecar = Path(str(source) + suffix)
-            if sidecar.exists():
-                sidecar.unlink()
-
         try:
+            for suffix in ("-wal", "-shm"):
+                sidecar = Path(str(source) + suffix)
+                if sidecar.exists():
+                    sidecar.unlink()
             os.replace(temp_path, source)
         except Exception:
             if temp_path and temp_path.exists():
@@ -252,7 +252,7 @@ class Database:
             raise DatabaseEncryptionError(
                 "OS keyring support requires the optional 'os-keyring' extra"
             ) from exc
-        account = __import__("hashlib").sha256(
+        account = hashlib.sha256(
             str(Path(db_path).expanduser().resolve()).encode("utf-8")
         ).hexdigest()
         service = "BoundaryX.Database"
