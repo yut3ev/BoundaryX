@@ -123,24 +123,40 @@ class Database:
             raise FileExistsError(f"Refusing to overwrite existing destination: {dest}")
         dest.parent.mkdir(parents=True, exist_ok=True)
         cipher = _load_sqlcipher()
-        encrypted_conn = cipher.connect(str(dest))
+        # Open the source through SQLCipher's compatibility layer, then export
+        # into an attached encrypted destination. This avoids cross-driver
+        # sqlite3.Connection.backup() type incompatibilities.
+        source_conn = cipher.connect(str(self.db_path))
         try:
-            _apply_sqlcipher_key(encrypted_conn, encryption_key)
-            self.conn.backup(encrypted_conn, pages=100)
-            check = encrypted_conn.execute("PRAGMA integrity_check;").fetchone()
-            if not check or check[0] != "ok":
-                raise RuntimeError("SQLCipher migration integrity check failed")
-            encrypted_conn.execute("PRAGMA journal_mode = DELETE;")
+            if source_conn.execute("PRAGMA cipher_version;").fetchone()[0] is None:
+                raise RuntimeError("SQLCipher is required for encrypted migration")
+            source_conn.execute(
+                "ATTACH DATABASE ? AS encrypted KEY ?",
+                (str(dest), f"x'{encryption_key.hex()}'"),
+            )
+            source_conn.execute("SELECT sqlcipher_export('encrypted');")
+            source_conn.execute("DETACH DATABASE encrypted;")
+            source_conn.close()
+            verify_conn = cipher.connect(str(dest))
+            try:
+                _apply_sqlcipher_key(verify_conn, encryption_key)
+                check = verify_conn.execute("PRAGMA integrity_check;").fetchone()
+                if not check or check[0] != "ok":
+                    raise RuntimeError("SQLCipher migration integrity check failed")
+                verify_conn.execute("PRAGMA journal_mode = DELETE;")
+            finally:
+                verify_conn.close()
         except Exception:
-            encrypted_conn.close()
+            try:
+                source_conn.close()
+            except Exception:
+                pass
             # Delete only the new, incomplete destination created by this method.
             for suffix in ("", "-wal", "-shm"):
                 candidate = Path(str(dest) + suffix)
                 if candidate.exists():
                     candidate.unlink()
             raise
-        else:
-            encrypted_conn.close()
         return dest
 
     @staticmethod
