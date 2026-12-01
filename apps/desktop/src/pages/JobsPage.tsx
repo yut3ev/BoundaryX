@@ -47,10 +47,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({
             Supervised recon pipelines with strict scope pre-validation, token-bucket rate limits, and child process isolation.
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowLaunchModal(true)}>
-          <Play size={16} /> Launch Recon Task
+        <button className="btn btn-primary" disabled title="Job creation is not yet connected to the engine IPC.">
+          <Play size={16} /> Recon execution unavailable
         </button>
       </div>
+
+      <div className="notice notice-warning">Job history is available, but the desktop IPC does not yet expose job creation or cancellation. Execution controls are disabled rather than reporting a task as started when no engine job can run.</div>
 
       <div style={{ display: "grid", gridTemplateColumns: selectedJob ? "1.4fr 1fr" : "1fr", gap: "1.5rem" }}>
         {/* Jobs Table */}
@@ -103,6 +105,8 @@ export const JobsPage: React.FC<JobsPageProps> = ({
                         {isRunning && (
                           <button
                             className="btn btn-danger"
+                            disabled
+                            title="Job cancellation is not yet connected to the engine IPC."
                             style={{ padding: "2px 6px", fontSize: "0.75rem" }}
                             onClick={(e) => {
                               e.stopPropagation();
