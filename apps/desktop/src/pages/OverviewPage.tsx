@@ -61,10 +61,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
         <div className="card" style={{ marginBottom: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Authorization Status</span>
-            <Shield size={18} color="var(--success)" />
+            <Shield size={18} color="var(--warning)" />
           </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700, marginTop: "0.5rem" }}>Active</div>
-          <span style={{ fontSize: "0.75rem", color: "var(--success)" }}>Scope Guard Enforcing</span>
+          <div style={{ fontSize: "1.35rem", fontWeight: 700, marginTop: "0.7rem" }}>Not verified</div>
+          <span style={{ fontSize: "0.75rem", color: "var(--warning)" }}>Scope is checked per operation</span>
         </div>
       </div>
 
