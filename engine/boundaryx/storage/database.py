@@ -117,6 +117,10 @@ class Database:
     def backup(self, destination_path: Path) -> Path:
         """Create a consistent backup using the same encryption mode as the source."""
         dest = Path(destination_path)
+        if dest.resolve() == self.db_path.resolve():
+            raise ValueError("Backup destination must differ from the source database")
+        if dest.exists():
+            raise FileExistsError(f"Refusing to overwrite existing database backup: {dest}")
         parent_existed = dest.parent.exists()
         dest.parent.mkdir(parents=True, exist_ok=True)
         if os.name != "nt" and not parent_existed:
