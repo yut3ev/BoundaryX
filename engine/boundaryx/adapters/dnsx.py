@@ -4,7 +4,7 @@ import re
 from typing import Any, Dict, List
 
 from boundaryx.adapters.base import ToolAdapter
-from boundaryx.scope.canonicalizer import parse_and_canonicalize_target
+from boundaryx.scope.canonicalizer import canonicalize_host, parse_and_canonicalize_target
 
 
 class DnsxAdapter(ToolAdapter):
@@ -91,7 +91,16 @@ class DnsxAdapter(ToolAdapter):
             host = data.get("host") or data.get("input")
             if not isinstance(host, str) or not host.strip():
                 continue
-            host = host.rstrip(".").lower()
+            try:
+                host = canonicalize_host(host)
+                ipaddress.ip_address(host.strip("[]"))
+            except ValueError:
+                pass
+            else:
+                # dnsx output should identify a hostname, not an IP literal.
+                continue
+            except Exception:
+                continue
             if host and ("domain", host) not in seen:
                 results.append({
                     "asset_type": "domain",
@@ -119,7 +128,15 @@ class DnsxAdapter(ToolAdapter):
                         except ValueError:
                             continue
                     else:
-                        value = value.lower()
+                        try:
+                            value = canonicalize_host(value)
+                            ipaddress.ip_address(value.strip("[]"))
+                        except ValueError:
+                            pass
+                        else:
+                            continue
+                        except Exception:
+                            continue
                     marker = (asset_type, value)
                     if marker in seen:
                         continue
