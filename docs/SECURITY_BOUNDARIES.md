@@ -17,7 +17,7 @@ For high-assurance use, run active tools in an isolated environment with an expl
 
 ## Tool support status
 
-Subfinder and ProjectDiscovery HTTPx have dedicated adapters. Other manifest entries may appear in tool discovery, but discovery/version reporting does not mean execution support is implemented. The generic adapter intentionally raises `NotImplementedError` for validation, command construction, and parsing. Do not bypass this guard by invoking the binaries manually through BoundaryX.
+Subfinder, ProjectDiscovery HTTPx, and dnsx have dedicated adapters. The dnsx adapter performs bounded A/AAAA/CNAME resolution only; it does not crawl URLs or initiate HTTP requests. Other manifest entries may appear in tool discovery, but discovery/version reporting does not mean execution support is implemented. The generic adapter intentionally raises `NotImplementedError` for validation, command construction, and parsing. Do not bypass this guard by invoking the binaries manually through BoundaryX.
 
 ## HTTP resource limits
 
