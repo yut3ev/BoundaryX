@@ -5,6 +5,8 @@ import time
 import pytest
 
 from boundaryx.jobs.process_supervisor import (
+    MAX_OUTPUT_BYTES,
+    ProcessOutputLimitError,
     ProcessSupervisor,
     ProcessTimeoutError,
 )
@@ -48,3 +50,23 @@ def test_supervisor_cancellation():
     )
     assert code == -1
     assert "cancelled" in err.lower()
+
+
+def test_supervisor_drains_stdout_and_stderr_concurrently():
+    supervisor = ProcessSupervisor()
+    script = (
+        "import sys; "
+        "sys.stdout.write('o' * 2_000_000); sys.stdout.flush(); "
+        "sys.stderr.write('e' * 2_000_000); sys.stderr.flush()"
+    )
+    code, out, err = supervisor.run_command([sys.executable, "-c", script], timeout_seconds=10)
+    assert code == 0
+    assert len(out) == 2_000_000
+    assert len(err) == 2_000_000
+
+
+def test_supervisor_enforces_output_limit_during_execution():
+    supervisor = ProcessSupervisor()
+    script = f"import sys; sys.stdout.write('x' * {MAX_OUTPUT_BYTES + 1}); sys.stdout.flush()"
+    with pytest.raises(ProcessOutputLimitError):
+        supervisor.run_command([sys.executable, "-c", script], timeout_seconds=10)

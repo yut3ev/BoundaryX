@@ -1,6 +1,7 @@
 import logging
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import threading
@@ -9,7 +10,8 @@ from typing import Dict, List, Optional, Tuple
 
 logger = logging.getLogger("boundaryx.jobs.supervisor")
 
-MAX_OUTPUT_BYTES = 10 * 1024 * 1024  # 10 MB output cap
+MAX_OUTPUT_BYTES = 10 * 1024 * 1024  # Maximum captured bytes per stream
+READ_CHUNK_BYTES = 64 * 1024
 
 
 class ProcessExecutionError(Exception):
@@ -20,20 +22,25 @@ class ProcessTimeoutError(ProcessExecutionError):
     pass
 
 
+class ProcessOutputLimitError(ProcessExecutionError):
+    """Raised when a child process exceeds the configured output limit."""
+
+
 class ProcessSupervisor:
     """
     Subprocess execution manager.
-    - Always executes via argv array, NEVER shell=True.
-    - Uses process groups for clean termination of entire child process trees.
-    - Enforces timeout and output size limits.
-    - Strips sensitive tokens from process environment.
+
+    - Executes argv arrays only; never uses shell=True.
+    - Uses process groups for clean termination of child process trees.
+    - Drains stdout and stderr concurrently to prevent pipe-buffer deadlocks.
+    - Enforces timeout, cancellation, and output limits while the process runs.
+    - Removes common application credentials from the child environment.
     """
 
     @staticmethod
     def get_sanitized_env() -> Dict[str, str]:
-        """Returns minimal, sanitized environment variables."""
+        """Returns the inherited environment without common application credentials."""
         env = os.environ.copy()
-        # Strip common sensitive credentials from child process env
         sensitive_vars = [
             "GEMINI_API_KEY",
             "OPENAI_API_KEY",
@@ -47,6 +54,10 @@ class ProcessSupervisor:
             env.pop(var, None)
         return env
 
+    @staticmethod
+    def _decode_output(data: bytearray) -> str:
+        return bytes(data).decode("utf-8", errors="replace")
+
     def run_command(
         self,
         argv: List[str],
@@ -55,74 +66,144 @@ class ProcessSupervisor:
         cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[int, str, str]:
         """
-        Runs a subprocess synchronously with safety limits and cancellation monitoring.
-        Returns: (exit_code, stdout_str, stderr_str)
+        Runs a subprocess with bounded, concurrent output collection.
+
+        Returns (exit_code, stdout, stderr). Cancellation returns exit code -1.
+        Exceeding MAX_OUTPUT_BYTES on either stream terminates the process and
+        raises ProcessOutputLimitError rather than silently truncating output.
         """
         if not argv or not argv[0]:
             raise ProcessExecutionError("Argv array cannot be empty")
+        if timeout_seconds <= 0:
+            raise ProcessExecutionError("timeout_seconds must be greater than zero")
 
-        clean_env = self.get_sanitized_env()
         creationflags = 0
-        preexec_fn = None
-
+        popen_options = {}
         if sys.platform == "win32":
-            # Create a new process group so we can terminate child trees
             creationflags = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
-            preexec_fn = os.setsid
+            popen_options["start_new_session"] = True
 
         try:
             proc = subprocess.Popen(
                 argv,
                 cwd=str(cwd) if cwd else None,
-                env=clean_env,
+                env=self.get_sanitized_env(),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                text=False,
+                bufsize=0,
                 creationflags=creationflags,
-                preexec_fn=preexec_fn,
+                **popen_options,
             )
-        except FileNotFoundError as e:
-            raise ProcessExecutionError(f"Executable not found: {argv[0]}") from e
-        except Exception as e:
-            raise ProcessExecutionError(f"Failed to spawn process {argv[0]}: {str(e)}") from e
+        except FileNotFoundError as exc:
+            raise ProcessExecutionError(f"Executable not found: {argv[0]}") from exc
+        except Exception as exc:
+            raise ProcessExecutionError(
+                f"Failed to spawn process {argv[0]}: {exc}"
+            ) from exc
 
-        start_time = time.time()
+        stdout_data = bytearray()
+        stderr_data = bytearray()
+        output_limit_exceeded = threading.Event()
+        reader_errors: List[BaseException] = []
 
-        def kill_process_tree():
+        def drain_stream(stream, destination: bytearray) -> None:
+            try:
+                while True:
+                    chunk = stream.read(READ_CHUNK_BYTES)
+                    if not chunk:
+                        return
+                    remaining = MAX_OUTPUT_BYTES - len(destination)
+                    if remaining > 0:
+                        destination.extend(chunk[:remaining])
+                    if len(chunk) > remaining:
+                        output_limit_exceeded.set()
+                        # Continue draining until the parent terminates the child.
+            except (OSError, ValueError) as exc:
+                reader_errors.append(exc)
+
+        assert proc.stdout is not None
+        assert proc.stderr is not None
+        readers = [
+            threading.Thread(
+                target=drain_stream,
+                args=(proc.stdout, stdout_data),
+                name=f"boundaryx-stdout-{proc.pid}",
+                daemon=True,
+            ),
+            threading.Thread(
+                target=drain_stream,
+                args=(proc.stderr, stderr_data),
+                name=f"boundaryx-stderr-{proc.pid}",
+                daemon=True,
+            ),
+        ]
+        for reader in readers:
+            reader.start()
+
+        def kill_process_tree() -> None:
             try:
                 if sys.platform == "win32":
-                    subprocess.call(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+                    subprocess.run(
+                        ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                        timeout=5,
+                    )
                 else:
-                    os.killpg(os.getpgid(proc.pid), 9)
-            except Exception:
+                    os.killpg(proc.pid, signal.SIGKILL)
+            except (OSError, subprocess.SubprocessError):
                 try:
                     proc.kill()
-                except Exception:
+                except OSError:
                     pass
 
-        while proc.poll() is None:
-            # Check cancellation token
-            if cancel_event and cancel_event.is_set():
-                logger.info("Cancellation requested, terminating process %d...", proc.pid)
-                kill_process_tree()
-                return -1, "", "Process cancelled by user"
+        started_at = time.monotonic()
+        cancelled = False
+        timed_out = False
 
-            # Check timeout
-            if time.time() - start_time > timeout_seconds:
+        while proc.poll() is None:
+            if output_limit_exceeded.is_set():
+                kill_process_tree()
+                break
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled = True
+                logger.info("Cancellation requested; terminating process %d", proc.pid)
+                kill_process_tree()
+                break
+            if time.monotonic() - started_at >= timeout_seconds:
+                timed_out = True
                 logger.warning("Process %d timed out after %d seconds", proc.pid, timeout_seconds)
                 kill_process_tree()
-                raise ProcessTimeoutError(f"Process timed out after {timeout_seconds} seconds")
+                break
+            time.sleep(0.05)
 
-            time.sleep(0.1)
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            kill_process_tree()
+            proc.wait()
 
-        # Read remaining output
-        out, err = proc.communicate()
-        if len(out.encode("utf-8")) > MAX_OUTPUT_BYTES:
-            out = out[: MAX_OUTPUT_BYTES] + "\n[OUTPUT_TRUNCATED_MAX_BYTES_EXCEEDED]"
-        if len(err.encode("utf-8")) > MAX_OUTPUT_BYTES:
-            err = err[: MAX_OUTPUT_BYTES] + "\n[OUTPUT_TRUNCATED_MAX_BYTES_EXCEEDED]"
+        for reader in readers:
+            reader.join(timeout=5)
 
-        return proc.returncode, out, err
+        for stream in (proc.stdout, proc.stderr):
+            if stream is not None:
+                stream.close()
+
+        if any(reader.is_alive() for reader in readers):
+            raise ProcessExecutionError("Timed out while collecting child process output")
+        if reader_errors:
+            raise ProcessExecutionError(f"Failed while reading process output: {reader_errors[0]}")
+        if output_limit_exceeded.is_set():
+            raise ProcessOutputLimitError(
+                f"Process output exceeded the {MAX_OUTPUT_BYTES}-byte per-stream limit"
+            )
+        if timed_out:
+            raise ProcessTimeoutError(f"Process timed out after {timeout_seconds} seconds")
+        if cancelled:
+            return -1, self._decode_output(stdout_data), "Process cancelled by user"
+
+        return proc.returncode, self._decode_output(stdout_data), self._decode_output(stderr_data)
