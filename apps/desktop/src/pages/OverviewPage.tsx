@@ -77,7 +77,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
               Configure Target Scope Rules
             </button>
             <button className="btn btn-secondary" onClick={() => onNavigate("jobs")}>
-              Launch Discovery / Recon Job
+              Review Recon Job Availability
             </button>
             <button className="btn btn-secondary" onClick={() => onNavigate("traffic")}>
               Import HAR / OpenAPI Traffic

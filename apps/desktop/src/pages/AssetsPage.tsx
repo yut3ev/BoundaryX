@@ -70,7 +70,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets }) => {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
-                    No assets recorded. Run a recon job or import HAR/OpenAPI traffic to populate.
+                    No assets are recorded. HAR/OpenAPI imports are local-only and do not populate the asset database. Recon execution is unavailable in desktop IPC.
                   </td>
                 </tr>
               ) : (

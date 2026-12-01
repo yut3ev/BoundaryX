@@ -71,7 +71,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({
               {jobs.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
-                    No recon jobs have been executed yet. Click 'Launch Recon Task' to start discovery.
+                    No recon jobs are recorded. Job creation is currently unavailable in desktop IPC.
                   </td>
                 </tr>
               ) : (

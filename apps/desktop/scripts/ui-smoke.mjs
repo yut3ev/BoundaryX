@@ -36,15 +36,75 @@ try {
       await page.waitForTimeout(120);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
       if (overflow) errors.push(`[${viewport.name}] horizontal overflow on ${pages[i]}`);
+      const heading = await page.locator(".page-body h2").first().textContent();
+      if (!heading?.trim()) errors.push(`[${viewport.name}] missing page heading on ${pages[i]}`);
       await page.screenshot({ path: `${output}/${viewport.name}-${String(i + 1).padStart(2, "0")}-${pages[i].replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`, fullPage: true });
     }
     await page.close();
   }
+
+  // Verify local HAR parsing redacts secrets from URLs, headers, and response bodies.
+  const functionalPage = await browser.newPage({ acceptDownloads: true });
+  functionalPage.on("pageerror", (error) => errors.push("[functional] " + error.message));
+  await functionalPage.goto(baseURL, { waitUntil: "networkidle" });
+  await functionalPage.locator("aside.sidebar nav button").nth(4).click();
+  const testHar = {
+    log: {
+      entries: [{
+        request: {
+          method: "GET",
+          url: "https://alice:password123@example.test/api?token=query-secret&safe=visible",
+          headers: [
+            { name: "Authorization", value: "Bearer bearer-secret" },
+            { name: "X-Api-Key", value: "header-secret" }
+          ]
+        },
+        response: {
+          status: 200,
+          content: { text: '{"access_token":"body-secret"}' }
+        },
+        time: 12
+      }]
+    }
+  };
+  await functionalPage.locator('input[type="file"]').setInputFiles({
+    name: "redaction-test.har",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(testHar))
+  });
+  const trafficText = await functionalPage.locator("body").innerText();
+  for (const secret of ["password123", "query-secret", "bearer-secret", "header-secret", "body-secret"]) {
+    if (trafficText.includes(secret)) throw new Error("Imported HAR leaked a secret value: " + secret);
+  }
+  if (!trafficText.includes("[REDACTED]")) throw new Error("HAR redaction marker was not rendered.");
+
+  // Verify exported Markdown and CSV are real downloadable files with correct line endings.
+  await functionalPage.locator("aside.sidebar nav button").nth(7).click();
+  await functionalPage.locator("select.form-input").selectOption("markdown");
+  const [markdownDownload] = await Promise.all([
+    functionalPage.waitForEvent("download"),
+    functionalPage.getByRole("button", { name: /Export Report/ }).click()
+  ]);
+  const markdownPath = output + "/smoke-report.md";
+  await markdownDownload.saveAs(markdownPath);
+  const markdown = await fs.readFile(markdownPath, "utf8");
+  if (!markdown.includes("\nGenerated:")) throw new Error("Markdown report is missing real line breaks.");
+
+  await functionalPage.locator("select.form-input").selectOption("csv");
+  const [csvDownload] = await Promise.all([
+    functionalPage.waitForEvent("download"),
+    functionalPage.getByRole("button", { name: /Export Report/ }).click()
+  ]);
+  const csvPath = output + "/smoke-report.csv";
+  await csvDownload.saveAs(csvPath);
+  const csv = await fs.readFile(csvPath, "utf8");
+  if (!csv.includes("\r\n")) throw new Error("CSV report is missing CRLF row separators.");
+  await functionalPage.close();
 } finally {
   await browser.close();
 }
 if (errors.length) {
-  console.error(errors.join("\\n"));
+  console.error(errors.join("\n"));
   process.exitCode = 1;
 } else {
   console.log(`UI smoke passed: ${pages.length} pages at desktop and mobile sizes; screenshots saved to ${output}`);
