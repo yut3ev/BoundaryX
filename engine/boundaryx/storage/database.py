@@ -38,7 +38,7 @@ class Database:
         except ImportError as exc:
             raise DatabaseEncryptionError(
                 "Encrypted storage requires the optional 'sqlcipher3-binary' package. "
-                "Install BoundaryX with the encrypted-storage extra."
+                "Install the optional driver with `pip install sqlcipher3-binary`."
             ) from exc
         return module
 
