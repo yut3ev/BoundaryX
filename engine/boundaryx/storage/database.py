@@ -155,8 +155,8 @@ class Database:
             if source_conn.execute("PRAGMA cipher_version;").fetchone()[0] is None:
                 raise DatabaseEncryptionError("SQLCipher is required for encrypted migration")
             source_conn.execute(
-                "ATTACH DATABASE ? AS encrypted KEY ?",
-                (str(dest), f"x'{encryption_key.hex()}'"),
+                f'ATTACH DATABASE ? AS encrypted KEY "x\'{encryption_key.hex()}\'"',
+                (str(dest),),
             )
             source_conn.execute("SELECT sqlcipher_export('encrypted');")
             source_conn.execute("DETACH DATABASE encrypted;")
