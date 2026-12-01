@@ -13,7 +13,9 @@ class SecretStore:
     """
     Secure secret storage abstraction.
     Does NOT store plaintext keys in SQLite, frontend bundles, or unencrypted logs.
-    Supports environment override, OS keyring (if available), and Fernet-encrypted local file vault.
+    Supports environment overrides and a Fernet-encrypted local file vault. The current
+    implementation stores its Fernet key in a sibling file, so it is not equivalent to
+    OS-backed secret storage and does not protect against compromise of the data directory.
     """
 
     def __init__(self, data_dir: Path):
