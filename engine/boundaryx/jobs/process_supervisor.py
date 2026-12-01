@@ -39,20 +39,36 @@ class ProcessSupervisor:
 
     @staticmethod
     def get_sanitized_env() -> Dict[str, str]:
-        """Returns the inherited environment without common application credentials."""
-        env = os.environ.copy()
-        sensitive_vars = [
-            "GEMINI_API_KEY",
-            "OPENAI_API_KEY",
-            "AWS_SECRET_ACCESS_KEY",
-            "GITHUB_TOKEN",
-            "TOKEN",
-            "SECRET",
-            "PASSWORD",
-        ]
-        for var in sensitive_vars:
-            env.pop(var, None)
-        return env
+        """Build a minimal child environment instead of inheriting arbitrary secrets."""
+        common = {
+            "PATH",
+            "HOME",
+            "USER",
+            "LOGNAME",
+            "TMPDIR",
+            "TMP",
+            "TEMP",
+            "LANG",
+            "LC_ALL",
+            "SSL_CERT_FILE",
+            "SSL_CERT_DIR",
+            "XDG_CONFIG_HOME",
+        }
+        windows = {
+            "SYSTEMROOT",
+            "WINDIR",
+            "USERPROFILE",
+            "APPDATA",
+            "LOCALAPPDATA",
+            "PATHEXT",
+            "COMSPEC",
+        }
+        allowed = common | (windows if sys.platform == "win32" else set())
+        return {
+            key: value
+            for key, value in os.environ.items()
+            if key.upper() in allowed and value
+        }
 
     @staticmethod
     def _decode_output(data: bytearray) -> str:
