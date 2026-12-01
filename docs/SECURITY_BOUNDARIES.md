@@ -1,0 +1,32 @@
+# Security Boundaries and Operational Guarantees
+
+This document describes what BoundaryX enforces today and what still requires additional isolation.
+
+## Scope enforcement
+
+- The engine evaluates every supplied job target against the program's include/exclude rules before launching an adapter.
+- Parsed output is evaluated again before it is persisted as an asset. Out-of-scope observations may be retained with an out-of-scope status for auditability; they are not authorization to interact with that asset.
+- The built-in `HardenedHttpClient` checks the initial URL and every redirect hop, limits response bodies, and applies TLS certificate verification by default.
+- The ProjectDiscovery HTTPx adapter disables redirect following and applies a validated per-second rate limit.
+
+**Important limitation:** ScopeGuard checks in the Python engine do not automatically intercept network connections made internally by third-party command-line tools. DNS resolution, crawler-discovered links, template payloads, and tool-specific redirect behavior can occur inside those tools. Until a dedicated adapter and enforceable egress boundary exist for a tool, BoundaryX refuses to execute it through the generic fallback. A future adapter must document its redirect, DNS, concurrency, rate, and scope behavior and include tests before execution is enabled.
+
+For high-assurance use, run active tools in an isolated environment with an explicit outbound allowlist enforced outside the process (for example, a controlled proxy or network namespace/firewall). Application-level target validation alone is not a substitute for network egress enforcement.
+
+## Tool support status
+
+Subfinder and ProjectDiscovery HTTPx have dedicated adapters. Other manifest entries may appear in tool discovery, but discovery/version reporting does not mean execution support is implemented. The generic adapter intentionally raises `NotImplementedError` for validation, command construction, and parsing. Do not bypass this guard by invoking the binaries manually through BoundaryX.
+
+## HTTP resource limits
+
+The built-in HTTP client defaults to a 5 MiB response-body limit, a 10-second timeout, and at most five redirects. Oversized responses raise `ResponseTooLargeError`; callers should surface this as a bounded request failure rather than retrying without a limit. TLS verification is enabled by default. Disabling it should be an explicit test-only or operator-approved choice.
+
+## Local database and secrets
+
+BoundaryX currently uses Python's standard SQLite database in WAL mode. **The SQLite database file is not encrypted at rest by this implementation.** The separate credential vault may use OS Keyring or Fernet, but that does not encrypt asset, job, finding, or evidence metadata stored in SQLite.
+
+Protect the application data directory with operating-system account permissions and full-disk encryption. Do not store the database in a shared or untrusted directory. Database-at-rest encryption requires a separately designed, tested storage migration or SQLCipher integration; it must not be implied by the credential-vault feature.
+
+## Reporting vulnerabilities
+
+Report security issues privately to the repository maintainer. Include the affected commit, reproduction steps, expected authorization boundary, and impact. Do not include real user credentials or sensitive target data in public issues.
