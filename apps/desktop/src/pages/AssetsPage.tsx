@@ -4,9 +4,10 @@ import { Asset, Program } from "../services/ipc";
 interface AssetsPageProps {
   program?: Program;
   assets: Asset[];
+  searchQuery?: string;
 }
 
-export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets }) => {
+export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets, searchQuery = "" }) => {
   const [filterType, setFilterType] = useState<string>("all");
   const [filterScope, setFilterScope] = useState<string>("all");
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
@@ -70,7 +71,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets }) => {
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
-                    No assets are recorded. HAR/OpenAPI imports are local-only and do not populate the asset database. Recon execution is unavailable in desktop IPC.
+                    {searchQuery.trim() ? `No assets match "${searchQuery.trim()}". Clear the search to view all recorded assets.` : "No assets are recorded. HAR/OpenAPI imports are local-only and do not populate the asset database. Recon execution is unavailable in desktop IPC."}
                   </td>
                 </tr>
               ) : (

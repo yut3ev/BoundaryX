@@ -53,6 +53,35 @@ export const App: React.FC = () => {
   };
 
 
+  const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+  const visibleAssets = normalizedSearch
+    ? assets.filter((asset) =>
+        [asset.display_value, asset.canonical_value, asset.asset_type]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(normalizedSearch),
+      )
+    : assets;
+  const visibleFindings = normalizedSearch
+    ? findings.filter((finding) =>
+        [
+          finding.title,
+          finding.category,
+          finding.severity,
+          finding.status,
+          finding.impact,
+          finding.actual_behavior,
+          finding.expected_behavior,
+          finding.reproduction_steps_md,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(normalizedSearch),
+      )
+    : findings;
+
   const activeProgram = programs.find((p) => p.id === selectedProgramId);
   const activeJobCount = jobs.filter((j) => j.status === "running" || j.status === "validating_scope").length;
 
@@ -91,7 +120,8 @@ export const App: React.FC = () => {
         {currentTab === "assets" && (
           <AssetsPage
             program={activeProgram}
-            assets={assets}
+            assets={visibleAssets}
+            searchQuery={searchQuery}
           />
         )}
         {currentTab === "jobs" && (
@@ -110,7 +140,8 @@ export const App: React.FC = () => {
         {currentTab === "findings" && (
           <FindingsPage
             program={activeProgram}
-            findings={findings}
+            findings={visibleFindings}
+            searchQuery={searchQuery}
             onRefreshFindings={() => selectedProgramId && loadProgramData(selectedProgramId)}
           />
         )}

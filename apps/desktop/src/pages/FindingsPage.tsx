@@ -4,12 +4,14 @@ import { Finding, Program, ipc } from "../services/ipc";
 interface FindingsPageProps {
   program?: Program;
   findings: Finding[];
+  searchQuery?: string;
   onRefreshFindings: () => void;
 }
 
 export const FindingsPage: React.FC<FindingsPageProps> = ({
   program,
   findings,
+  searchQuery = "",
   onRefreshFindings,
 }) => {
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
@@ -67,7 +69,7 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
               {findings.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
-                    No findings recorded for this program. Run test evaluations or import evidence to discover.
+                    {searchQuery.trim() ? `No findings match "${searchQuery.trim()}". Clear the search to view all recorded findings.` : "No findings recorded for this program. Run test evaluations or import evidence to discover."}
                   </td>
                 </tr>
               ) : (

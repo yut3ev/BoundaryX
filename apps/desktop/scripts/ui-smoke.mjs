@@ -64,6 +64,18 @@ try {
       name: "Smoke Test Program",
       created_at: new Date().toISOString()
     }]));
+    localStorage.setItem("boundaryx_mock_assets", JSON.stringify([
+      {
+        id: "smoke-asset-1", program_id: "smoke-program", asset_type: "url",
+        canonical_value: "https://portal.example.com", display_value: "portal.example.com",
+        scope_status: "in_scope", importance: 5, created_at: new Date().toISOString()
+      },
+      {
+        id: "smoke-asset-2", program_id: "smoke-program", asset_type: "subdomain",
+        canonical_value: "https://api.example.com", display_value: "api.example.com",
+        scope_status: "in_scope", importance: 3, created_at: new Date().toISOString()
+      }
+    ]));
     localStorage.setItem("boundaryx_mock_jobs", JSON.stringify([{
       id: "smoke-running-job", program_id: "smoke-program", job_type: "passive_discovery", status: "running",
       created_at: new Date().toISOString(), summary_json: { discovered_count: 0 }
@@ -82,6 +94,22 @@ try {
   });
   await functionalPage.goto(baseURL, { waitUntil: "networkidle" });
   await functionalPage.getByText("passive_discovery").waitFor();
+  const searchInput = functionalPage.getByRole("textbox", { name: "Search assets and findings" });
+  await searchInput.fill("portal.example");
+  await functionalPage.locator("aside.sidebar nav button").nth(2).click();
+  await functionalPage.getByText("portal.example.com").waitFor();
+  const assetRows = await functionalPage.locator(".page-body tbody").innerText();
+  if (assetRows.includes("api.example.com")) throw new Error("Asset search did not filter unrelated results.");
+  await searchInput.fill("no-such-asset");
+  await functionalPage.getByText(/No assets match "no-such-asset"/).waitFor();
+
+  await searchInput.fill("info_disclosure");
+  await functionalPage.locator("aside.sidebar nav button").nth(6).click();
+  await functionalPage.getByText("=HYPERLINK", { exact: false }).waitFor();
+  await searchInput.fill("no-such-finding");
+  await functionalPage.getByText(/No findings match "no-such-finding"/).waitFor();
+  await searchInput.fill("");
+
   if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
   await functionalPage.locator("aside.sidebar nav button").nth(3).click();
   const cancelButtons = functionalPage.getByRole("button", { name: /^Cancel$/ });

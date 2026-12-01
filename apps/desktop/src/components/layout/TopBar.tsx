@@ -43,6 +43,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <input
             type="text"
             className="form-input"
+            aria-label="Search assets and findings"
             placeholder="Search assets, findings..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
