@@ -1,11 +1,17 @@
 from contextlib import contextmanager
 import logging
+import os
 from pathlib import Path
 import secrets
 import sqlite3
+import tempfile
 from typing import Any, Generator, Optional
 
 logger = logging.getLogger("boundaryx.storage")
+
+
+class DatabaseEncryptionError(RuntimeError):
+    """Raised when encrypted database setup, access, or migration fails."""
 
 
 def _load_sqlcipher():
@@ -13,7 +19,7 @@ def _load_sqlcipher():
     try:
         from sqlcipher3 import dbapi2 as sqlcipher
     except ImportError as exc:
-        raise RuntimeError(
+        raise DatabaseEncryptionError(
             "Encrypted database support requires the optional 'encrypted-storage' extra "
             "(sqlcipher3-binary). Install it before opening an encrypted database."
         ) from exc
@@ -22,7 +28,7 @@ def _load_sqlcipher():
 
 def _apply_sqlcipher_key(connection: Any, key: bytes) -> None:
     if not isinstance(key, bytes) or len(key) != 32:
-        raise ValueError("SQLCipher database keys must be exactly 32 random bytes")
+        raise DatabaseEncryptionError("SQLCipher database keys must be at least 32 bytes")
     # Hex encoding avoids SQL/PRAGMA injection and preserves arbitrary key bytes.
     connection.execute(f'PRAGMA key = "x\'{key.hex()}\'"')
     version = connection.execute("PRAGMA cipher_version;").fetchone()
@@ -40,6 +46,10 @@ class Database:
     def __init__(self, db_path: Path, encryption_key: Optional[bytes] = None):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if encryption_key is not None and (
+            not isinstance(encryption_key, bytes) or len(encryption_key) < 32
+        ):
+            raise DatabaseEncryptionError("SQLCipher database keys must be at least 32 bytes")
         self._encryption_key = encryption_key
         self._driver = _load_sqlcipher() if encryption_key is not None else sqlite3
         self._connection: Optional[Any] = None
@@ -118,12 +128,12 @@ class Database:
         explicitly after making an independent backup.
         """
         if self.is_encrypted:
-            raise RuntimeError("Source database is already encrypted")
+            raise DatabaseEncryptionError("Source database is already encrypted")
         if not isinstance(encryption_key, bytes) or len(encryption_key) != 32:
             raise ValueError("SQLCipher database keys must be exactly 32 random bytes")
         dest = Path(destination_path)
         if dest.resolve() == self.db_path.resolve():
-            raise ValueError("Encrypted destination must differ from the source database")
+            raise DatabaseEncryptionError("Encrypted destination must differ from the source database")
         if dest.exists():
             raise FileExistsError(f"Refusing to overwrite existing destination: {dest}")
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -134,7 +144,7 @@ class Database:
         source_conn = cipher.connect(str(self.db_path))
         try:
             if source_conn.execute("PRAGMA cipher_version;").fetchone()[0] is None:
-                raise RuntimeError("SQLCipher is required for encrypted migration")
+                raise DatabaseEncryptionError("SQLCipher is required for encrypted migration")
             source_conn.execute(
                 "ATTACH DATABASE ? AS encrypted KEY ?",
                 (str(dest), f"x'{encryption_key.hex()}'"),
@@ -147,7 +157,7 @@ class Database:
                 _apply_sqlcipher_key(verify_conn, encryption_key)
                 check = verify_conn.execute("PRAGMA integrity_check;").fetchone()
                 if not check or check[0] != "ok":
-                    raise RuntimeError("SQLCipher migration integrity check failed")
+                    raise DatabaseEncryptionError("SQLCipher migration integrity check failed")
                 verify_conn.execute("PRAGMA journal_mode = DELETE;")
             finally:
                 verify_conn.close()
@@ -163,6 +173,54 @@ class Database:
                     candidate.unlink()
             raise
         return dest
+
+    @staticmethod
+    def encrypt_existing_database(
+        source_path: Path,
+        plaintext_backup_path: Path,
+        encryption_key: bytes,
+    ) -> Path:
+        """
+        Explicitly encrypt a database in place only after creating a separate,
+        readable plaintext backup and verifying a temporary encrypted copy.
+        The application must be stopped before calling this method.
+        """
+        source = Path(source_path)
+        backup = Path(plaintext_backup_path)
+        if source.resolve() == backup.resolve():
+            raise DatabaseEncryptionError("Backup path must differ from source database")
+        if backup.exists():
+            raise FileExistsError(f"Refusing to overwrite existing backup: {backup}")
+        if not source.exists():
+            raise FileNotFoundError(source)
+
+        db = Database(source)
+        temp_path = None
+        try:
+            db.backup(backup)
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{source.name}.encrypted-",
+                suffix=".db",
+                dir=str(source.parent),
+            )
+            os.close(fd)
+            Path(temp_name).unlink()
+            temp_path = Path(temp_name)
+            db.migrate_to_encrypted(temp_path, encryption_key)
+        except Exception:
+            if backup.exists():
+                logger.warning("Plaintext pre-encryption backup retained at %s", backup)
+            raise
+        finally:
+            db.close()
+
+        try:
+            os.replace(temp_path, source)
+        except Exception:
+            if temp_path and temp_path.exists():
+                temp_path.unlink()
+            raise
+        return source
 
     @staticmethod
     def generate_encryption_key() -> bytes:
