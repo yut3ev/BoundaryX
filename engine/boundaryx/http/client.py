@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import http.client
+import ipaddress
 import logging
+import socket
 import ssl
 from typing import Any, Dict, List, Optional
 import urllib.error
@@ -50,6 +53,7 @@ class HardenedHttpClient:
         verify_tls: bool = True,
         user_agent: str = "BoundaryX-Security-Engine/1.0",
         max_response_bytes: int = 5 * 1024 * 1024,
+        allow_private_networks: bool = False,
     ) -> None:
         if timeout <= 0:
             raise ValueError("timeout must be greater than zero")
@@ -64,6 +68,7 @@ class HardenedHttpClient:
         self.verify_tls = verify_tls
         self.user_agent = user_agent
         self.max_response_bytes = max_response_bytes
+        self.allow_private_networks = allow_private_networks
 
     @staticmethod
     def _read_bounded(stream: Any, limit: int) -> bytes:
@@ -79,15 +84,98 @@ class HardenedHttpClient:
             reason = decision.denial_reason or "Target out of scope"
             raise ScopeDenialError(f"Request blocked by engine ScopeGuard: {reason}")
 
-    def _build_opener(self) -> urllib.request.OpenerDirector:
+    def _resolve_pinned_addresses(self, host: str, port: int) -> List[str]:
+        """Resolve once per request hop and reject unsafe addresses by default."""
+        try:
+            literal = ipaddress.ip_address(host)
+            addresses = [str(literal)]
+        except ValueError:
+            try:
+                infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+            except OSError as exc:
+                raise ScopeDenialError(f"DNS resolution failed for {host}") from exc
+            addresses = list(dict.fromkeys(info[4][0].split("%", 1)[0] for info in infos))
+
+        safe_addresses = []
+        for raw_address in addresses:
+            try:
+                address = ipaddress.ip_address(raw_address)
+            except ValueError as exc:
+                raise ScopeDenialError("Resolver returned an invalid IP address") from exc
+            if address.is_multicast or address.is_unspecified or address.is_reserved:
+                raise ScopeDenialError(f"Unsafe destination address rejected: {address}")
+            if not self.allow_private_networks and not address.is_global:
+                raise ScopeDenialError(
+                    f"Non-public destination address rejected: {address}; "
+                    "set allow_private_networks=True only for explicitly authorized internal testing"
+                )
+            safe_addresses.append(str(address))
+
+        if not safe_addresses:
+            raise ScopeDenialError(f"No usable IP addresses resolved for {host}")
+        return safe_addresses
+
+    def _build_opener(self, pinned_addresses: List[str]) -> urllib.request.OpenerDirector:
         class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, req, fp, code, msg, headers, newurl):
                 return None
 
-        handlers: List[Any] = [NoRedirectHandler()]
+        class PinnedConnectionMixin:
+            def __init__(self, host, addresses, **kwargs):
+                self._pinned_addresses = addresses
+                super().__init__(host, **kwargs)
+                self._create_connection = self._connect_to_pinned
+
+            def _connect_to_pinned(self, address, timeout=None, source_address=None):
+                last_error = None
+                for pinned_ip in self._pinned_addresses:
+                    try:
+                        return socket.create_connection(
+                            (pinned_ip, address[1]),
+                            timeout=timeout,
+                            source_address=source_address,
+                        )
+                    except OSError as exc:
+                        last_error = exc
+                if last_error is not None:
+                    raise last_error
+                raise OSError("No pinned destination addresses available")
+
+        class PinnedHTTPConnection(PinnedConnectionMixin, http.client.HTTPConnection):
+            pass
+
+        class PinnedHTTPSConnection(PinnedConnectionMixin, http.client.HTTPSConnection):
+            pass
+
         context = ssl.create_default_context() if self.verify_tls else ssl._create_unverified_context()
-        handlers.append(urllib.request.HTTPSHandler(context=context))
-        return urllib.request.build_opener(*handlers)
+
+        def http_factory(host, **kwargs):
+            return PinnedHTTPConnection(host, pinned_addresses, **kwargs)
+
+        def https_factory(host, **kwargs):
+            return PinnedHTTPSConnection(host, pinned_addresses, **kwargs)
+
+        class PinnedHTTPHandler(urllib.request.HTTPHandler):
+            def http_open(self, req):
+                return self.do_open(http_factory, req)
+
+        class PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+            def https_open(self, req):
+                return self.do_open(
+                    https_factory,
+                    req,
+                    context=context,
+                    check_hostname=context.check_hostname,
+                )
+
+        # Empty ProxyHandler disables ambient HTTP(S)_PROXY settings; a proxy
+        # could otherwise resolve the hostname independently and bypass pinning.
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            NoRedirectHandler(),
+            PinnedHTTPHandler(),
+            PinnedHTTPSHandler(context=context, check_hostname=context.check_hostname),
+        )
 
     def request(
         self,
@@ -110,12 +198,13 @@ class HardenedHttpClient:
         redirect_count = 0
         current_method = method
         current_data = data
-        opener = self._build_opener()
-
         while True:
             parsed = urllib.parse.urlsplit(current_url)
             if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
                 raise ScopeDenialError(f"Unsupported or invalid URL: {current_url}")
+            port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+            pinned_addresses = self._resolve_pinned_addresses(parsed.hostname, port)
+            opener = self._build_opener(pinned_addresses)
 
             req = urllib.request.Request(
                 url=current_url,
