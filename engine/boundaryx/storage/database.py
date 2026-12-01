@@ -46,8 +46,10 @@ class Database:
     """
 
     def __init__(self, db_path: Path, encryption_key: Optional[bytes] = None):
-        self.db_path = Path(db_path)
+        self.db_path = Path(db_path).expanduser()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if os.name != "nt":
+            os.chmod(self.db_path.parent, 0o700)
         if encryption_key is not None and (
             not isinstance(encryption_key, bytes) or len(encryption_key) != 32
         ):
@@ -65,6 +67,8 @@ class Database:
             isolation_level=None,
         )
         try:
+            if os.name != "nt" and self.db_path.exists():
+                os.chmod(self.db_path, 0o600)
             connection.row_factory = self._driver.Row
             if self._encryption_key is not None:
                 _apply_sqlcipher_key(connection, self._encryption_key)
@@ -113,8 +117,12 @@ class Database:
         """Create a consistent backup using the same encryption mode as the source."""
         dest = Path(destination_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
+        if os.name != "nt":
+            os.chmod(dest.parent, 0o700)
         backup_conn = self._driver.connect(str(dest))
         try:
+            if os.name != "nt":
+                os.chmod(dest, 0o600)
             if self._encryption_key is not None:
                 _apply_sqlcipher_key(backup_conn, self._encryption_key)
             with backup_conn:
@@ -161,6 +169,8 @@ class Database:
             source_conn.execute("SELECT sqlcipher_export('encrypted');")
             source_conn.execute("DETACH DATABASE encrypted;")
             source_conn.close()
+            if os.name != "nt":
+                os.chmod(dest, 0o600)
             verify_conn = cipher.connect(str(dest))
             try:
                 _apply_sqlcipher_key(verify_conn, encryption_key)
