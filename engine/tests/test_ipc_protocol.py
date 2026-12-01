@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 
@@ -113,7 +114,7 @@ def test_finding_status_update_requires_reason_and_evidence_for_verification(tmp
         )
 
         verify_req = parse_ipc_line(
-            __import__("json").dumps({
+            json.dumps({
                 "request_id": "verify",
                 "command": "findings.update_status",
                 "payload": {
