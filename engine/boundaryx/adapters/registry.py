@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 import yaml
 
 from boundaryx.adapters.base import ToolAdapter
+from boundaryx.adapters.dnsx import DnsxAdapter
 from boundaryx.adapters.httpx import HttpxAdapter
 from boundaryx.adapters.subfinder import SubfinderAdapter
 
@@ -117,6 +118,8 @@ class ToolRegistry:
                 self.adapters[tid] = SubfinderAdapter()
             elif tid == "httpx":
                 self.adapters[tid] = HttpxAdapter()
+            elif tid == "dnsx":
+                self.adapters[tid] = DnsxAdapter()
             else:
                 self.adapters[tid] = GenericCliAdapter(
                     tool_id=tid,
