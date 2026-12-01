@@ -41,7 +41,9 @@ class SecretStore:
         try:
             import keyring
             from keyring.errors import KeyringError
+            from boundaryx.security.keyring_utils import ensure_secure_keyring_backend
 
+            ensure_secure_keyring_backend(keyring)
             account = self._keyring_account()
             stored = keyring.get_password(_KEYRING_SERVICE, account)
             if stored:
