@@ -120,5 +120,36 @@ def test_job_orchestrator_scope_enforcement_and_execution():
             assert invalid_status == JobStatus.FAILED
             invalid_events = job_repo.list_events(invalid_job.id)
             assert any(event.event_type == "JOB_FAILED" for event in invalid_events)
+
+            invalid_timeout_job = Job(
+                program_id=prog_id,
+                job_type=JobType.SUBDOMAIN_DISCOVERY,
+                config_json={"timeout": 0},
+            )
+            job_repo.create(invalid_timeout_job)
+            timeout_status = orchestrator.run_adapter_job_sync(
+                invalid_timeout_job, adapter, ["example.com"]
+            )
+            assert timeout_status == JobStatus.FAILED
+            timeout_events = job_repo.list_events(invalid_timeout_job.id)
+            assert any(event.event_type == "JOB_FAILED" for event in timeout_events)
+        finally:
+            db.close()
+
+
+
+def test_orchestrator_rejects_unsafe_concurrency_limits():
+    import pytest
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db = Database(Path(tmpdir) / "concurrency_test.db")
+        try:
+            with pytest.raises(ValueError, match="max_concurrency"):
+                JobOrchestrator(
+                    JobRepository(db),
+                    ScopeRuleRepository(db),
+                    AssetRepository(db),
+                    max_concurrency=0,
+                )
         finally:
             db.close()
