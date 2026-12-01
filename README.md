@@ -34,8 +34,8 @@ An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKST
 
 1. **Desktop Shell (`apps/desktop`):** Tauri v2 host window rendering a React 18 + TypeScript frontend styled with dark-first security UI across 10 specialized views: Overview, Programs, Assets, Jobs, Traffic, Test Planner, Findings, Reports, Toolchain, and Settings.
 2. **IPC Protocol Bridge:** High-performance newline-delimited JSON (NDJSON) over standard I/O (stdin/stdout) with a 10MB frame ceiling, structured event streaming, and an allowlisted command dispatcher. Operational logs are strictly routed to stderr.
-3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; plaintext remains the default), process supervisor, job orchestrator, and security/redaction engines. An opt-in SQLCipher driver and explicit offline conversion API are available after installing `sqlcipher3-binary`; the desktop app does not yet provision or retrieve encryption keys automatically.
-4. **Credential Vault:** Fernet-encrypted local file (`secrets.enc`) with a sibling local key file. This protects against casual plaintext inspection but is not OS-keyring-backed and does not protect against compromise of the application data directory. Secrets are not stored in SQLite or exports.
+3. **Core Engine (`engine`):** Python 3.12+ backend encapsulating SQLite storage (WAL mode, foreign keys enabled; plaintext remains the default), process supervisor, job orchestrator, and security/redaction engines. Optional SQLCipher startup is available with `--encrypted-db` or `BOUNDARYX_ENCRYPT_DATABASE=1`; it provisions a per-database key in a secure OS keyring and creates a verified pre-encryption backup when converting an existing plaintext database.
+4. **Credential Vault:** Fernet-encrypted local file (`secrets.enc`) with OS-keyring-first key management. A permission-restricted local key-file fallback remains for compatibility; set `BOUNDARYX_REQUIRE_OS_KEYRING=1` to require a working OS credential manager. Secrets are not stored in SQLite or exports.
 
 ---
 
@@ -92,8 +92,8 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 # Install dependencies in editable mode
 pip install -e ".[dev]"
 
-# Optional: install the SQLCipher driver (key management remains caller-owned)
-pip install sqlcipher3-binary
+# Optional: install SQLCipher and OS keyring support
+pip install -e ".[encrypted-storage,os-keyring]"
 
 # Run verified engine test suite
 pytest tests/ -v
@@ -178,7 +178,7 @@ BoundaryX interacts with external security utilities via manifest declarations i
 BoundaryX includes an optional AI-assisted hypothesis generation module powered by Google Gemini.
 
 1. **Separation of Services:** Consumer Gemini web subscriptions (Gemini Advanced) are distinct from the Google Gemini Developer API. An API key from [Google AI Studio](https://aistudio.google.com/) is required.
-2. **Secure Configuration:** Enter your API key in the Desktop application under **Settings → Gemini Analyst**. The key is stored in the local encrypted OS Keyring / Fernet vault. It is never persisted in SQLite or plain `.env` files.
+2. **Secure Configuration:** Enter your API key in the Desktop application under **Settings → Gemini Analyst**. SecretStore prefers the OS credential manager when the `os-keyring` extra and a secure backend are available; otherwise it uses a permission-restricted local Fernet key file for compatibility. It is never persisted in SQLite or plain `.env` files.
 3. **No-AI Mode:** If no key is configured or offline mode is selected, BoundaryX operates deterministically using local policy evaluation with zero external network calls.
 
 ---
@@ -188,7 +188,7 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 - **Local Storage:** Assessment artifacts, scope rules, and findings are stored in a local SQLite database at `~/.boundaryx/boundaryx.db` (or platform equivalent). The SQLite database file is **not encrypted at rest** by the current implementation; protect it with OS account permissions and full-disk encryption.
 - **Outbound Network Traffic:**
   - Core engine operations, recon parsing, and reports run entirely locally.
-  - Active reconnaissance jobs communicate only with authorized in-scope targets.
+  - Active third-party network jobs (HTTP/DNS scanners and crawlers) are fail-closed and do not launch until a verified OS-level per-process egress backend is integrated. Scope preflight checks alone are not a network firewall.
   - No telemetries or tracking beacons are transmitted.
 - **AI Hand-off Safeguards:**
   - Context is dispatched to the Gemini API **only** after explicit user confirmation in a dedicated review modal.
@@ -201,7 +201,7 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 
 > **IMPORTANT:** BoundaryX is designed exclusively for authorized penetration testing, bug bounty programs with documented scope, and academic security research.
 
-- The built-in `ScopeGuard` actively blocks targets outside authorized program definitions.
+- The built-in `ScopeGuard` rejects submitted targets outside authorized program definitions before execution and re-checks discovered assets. It does not constrain sockets opened internally by third-party tools; those active jobs remain blocked by default until OS-level egress enforcement is available.
 - Users are solely responsible for ensuring they possess written authorization from system owners prior to initiating active scans or test evaluations.
 
 ---
@@ -209,7 +209,7 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 ## 11. Troubleshooting
 
 - **Engine IPC Connection Timeout:** Ensure Python 3.12+ is installed and present in your system `PATH`. Run `python -m boundaryx.cli --version` to verify engine responsiveness.
-- **SQLite Database Locked:** BoundaryX configures SQLite in WAL mode with a 5000ms busy timeout. Ensure the storage directory is on a local filesystem (not a network mount or cloud-synced folder).
+- **SQLite Database Locked:** BoundaryX configures SQLite in WAL mode with a 30-second connection timeout. Ensure the storage directory is on a local filesystem (not a network mount or cloud-synced folder).
 - **Redirect Scope Errors (`ScopeDenialError`):** If an HTTP test fails with a scope denial on redirect, inspect whether the target endpoint issues a 302 redirect to an external identity provider (e.g. Google/GitHub OAuth). Add the specific redirect host to your scope exclusions or update your testing flow.
 - **Frontend Build Issues:** Ensure Node.js 20+ is active. Delete `node_modules` and run `npm install` to restore packages from the committed `package-lock.json`.
 
