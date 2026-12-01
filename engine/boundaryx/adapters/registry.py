@@ -14,7 +14,7 @@ logger = logging.getLogger("boundaryx.adapters.registry")
 
 
 class GenericCliAdapter(ToolAdapter):
-    """Fallback adapter for manifest tools like dnsx, katana, nuclei, ffuf."""
+    """Discovery-only fallback for tools without a dedicated safe adapter."""
 
     def __init__(self, tool_id: str, executable: str, capability: str, network_activity: str):
         super().__init__(executable)
@@ -161,9 +161,11 @@ class ToolRegistry:
             "network_activity": tool_spec.get("network_activity", "passive"),
             # ScopeGuard validates submitted targets but is not a socket firewall.
             "network_scope_enforcement": (
-                "preflight_only"
-                if tool_spec.get("network_activity", "passive") != "passive"
-                else "passive_provider_dependent"
+                "passive_provider_dependent"
+                if tool_spec.get("network_activity", "passive") in {
+                    "passive", "provider_dependent_passive", "passive_provider_dependent"
+                }
+                else "preflight_only"
             ),
             "egress_enforced": False,
             "requires_external_egress_control": tool_spec.get("network_activity", "passive") in {
