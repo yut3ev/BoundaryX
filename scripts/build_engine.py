@@ -6,6 +6,7 @@ Bundles the Python engine into a standalone binary using PyInstaller for Tauri s
 
 import argparse
 import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import platform
@@ -108,6 +109,12 @@ def build_sidecar(target_name: str | None = None, skip_verify: bool = False) -> 
         "--noconfirm",
         str(entrypoint),
     ]
+
+    # Optional encrypted storage and OS-keyring extras are bundled only when
+    # installed in the build environment; default builds remain dependency-light.
+    for optional_module in ("sqlcipher3", "keyring"):
+        if importlib.util.find_spec(optional_module) is not None:
+            pyinstaller_cmd.extend(["--collect-all", optional_module])
 
     print(f"[*] Executing PyInstaller command:\n    {' '.join(pyinstaller_cmd)}")
     result = subprocess.run(pyinstaller_cmd, check=True)
