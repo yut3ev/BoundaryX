@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 
 import pytest
@@ -89,3 +90,16 @@ def test_database_key_is_created_and_reused_in_os_keyring(tmp_path: Path, monkey
     second = Database.load_or_create_keyring_key(db_path)
     assert len(first) == 32
     assert second == first
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits are not portable to Windows")
+def test_database_and_backup_files_are_owner_only(tmp_path: Path):
+    db_path = tmp_path / "private.db"
+    db = Database(db_path)
+    try:
+        assert db_path.stat().st_mode & 0o777 == 0o600
+        backup_path = tmp_path / "private-backup.db"
+        db.backup(backup_path)
+        assert backup_path.stat().st_mode & 0o777 == 0o600
+    finally:
+        db.close()
