@@ -93,13 +93,14 @@ class DnsxAdapter(ToolAdapter):
                 continue
             try:
                 host = canonicalize_host(host)
+            except ValueError:
+                continue
+            try:
                 ipaddress.ip_address(host.strip("[]"))
             except ValueError:
                 pass
             else:
                 # dnsx output should identify a hostname, not an IP literal.
-                continue
-            except Exception:
                 continue
             if host and ("domain", host) not in seen:
                 results.append({
@@ -130,12 +131,13 @@ class DnsxAdapter(ToolAdapter):
                     else:
                         try:
                             value = canonicalize_host(value)
+                        except ValueError:
+                            continue
+                        try:
                             ipaddress.ip_address(value.strip("[]"))
                         except ValueError:
                             pass
                         else:
-                            continue
-                        except Exception:
                             continue
                     marker = (asset_type, value)
                     if marker in seen:
