@@ -77,6 +77,12 @@ export interface ToolStatus {
   docs_url?: string;
   active_by_default: boolean;
   network_activity: string;
+  execution_supported?: boolean;
+  network_scope_enforcement?: string;
+  egress_enforced?: boolean;
+  requires_external_egress_control?: boolean;
+  active_execution_allowed?: boolean;
+  execution_blocked_reason?: string | null;
 }
 
 class IPCClient {
@@ -163,9 +169,9 @@ class IPCClient {
 
     if (command === "tools.registry") {
       return [
-        { id: "subfinder", title: "Subfinder", executable: "subfinder", status: "installed", detected_version: "v2.6.8", is_healthy: true, health_message: "Ready", active_by_default: false, network_activity: "passive_provider_dependent" },
-        { id: "dnsx", title: "dnsx", executable: "dnsx", status: "installed", detected_version: "v1.2.1", is_healthy: true, health_message: "Ready", active_by_default: false, network_activity: "active_dns" },
-        { id: "httpx", title: "httpx", executable: "httpx", status: "installed", detected_version: "v1.6.9", is_healthy: true, health_message: "Ready", active_by_default: false, network_activity: "active_http" },
+        { id: "subfinder", title: "Subfinder", executable: "subfinder", status: "installed", detected_version: "v2.6.8", is_healthy: true, health_message: "Ready", active_by_default: false, network_activity: "passive_provider_dependent", execution_supported: true, network_scope_enforcement: "passive_provider_dependent", egress_enforced: false, active_execution_allowed: true },
+        { id: "dnsx", title: "dnsx", executable: "dnsx", status: "installed", detected_version: "v1.2.1", is_healthy: true, health_message: "Dedicated adapter; execution blocked", active_by_default: false, network_activity: "active_dns", execution_supported: true, network_scope_enforcement: "preflight_only", egress_enforced: false, requires_external_egress_control: true, active_execution_allowed: false, execution_blocked_reason: "No verified OS-level egress controller is configured" },
+        { id: "httpx", title: "httpx", executable: "httpx", status: "installed", detected_version: "v1.6.9", is_healthy: true, health_message: "Dedicated adapter; execution blocked", active_by_default: false, network_activity: "active_http", execution_supported: true, network_scope_enforcement: "preflight_only", egress_enforced: false, requires_external_egress_control: true, active_execution_allowed: false, execution_blocked_reason: "No verified OS-level egress controller is configured" },
         { id: "katana", title: "Katana", executable: "katana", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Executable not found", active_by_default: false, network_activity: "active_http" },
         { id: "nuclei", title: "Nuclei", executable: "nuclei", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Executable not found", active_by_default: false, network_activity: "active_http" },
         { id: "ffuf", title: "ffuf", executable: "ffuf", status: "missing", detected_version: "not_installed", is_healthy: false, health_message: "Executable not found", active_by_default: false, network_activity: "active_http" },
