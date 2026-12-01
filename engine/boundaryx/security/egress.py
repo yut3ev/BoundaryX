@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 
 ACTIVE_NETWORK_CLASSES = frozenset({"active_dns", "active_http", "active_network"})
+PASSIVE_NETWORK_CLASSES = frozenset({"passive", "provider_dependent_passive", "passive_provider_dependent", "local_test"})
 
 
 @dataclass(frozen=True)
@@ -28,17 +29,17 @@ class NetworkEgressPolicy:
 
     def evaluate(self, network_activity: str | None) -> EgressDecision:
         activity = (network_activity or "unspecified").strip().lower()
-        if activity in ACTIVE_NETWORK_CLASSES:
+        if activity in PASSIVE_NETWORK_CLASSES:
             return EgressDecision(
-                allowed=False,
-                enforcement="unavailable",
-                reason=(
-                    "Active network execution is disabled: BoundaryX has no verified "
-                    "OS-level per-process egress enforcement backend configured."
-                ),
+                allowed=True,
+                enforcement="preflight_only",
+                reason="Passive/local execution only; program scope and provider policies still apply.",
             )
         return EgressDecision(
-            allowed=True,
-            enforcement="preflight_only",
-            reason="No active network capability was declared; scope preflight still applies.",
+            allowed=False,
+            enforcement="unavailable",
+            reason=(
+                "Execution is disabled: network activity is active or unspecified, and "
+                "BoundaryX has no verified OS-level per-process egress enforcement backend."
+            ),
         )
