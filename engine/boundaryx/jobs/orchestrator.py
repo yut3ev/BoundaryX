@@ -38,7 +38,8 @@ class RateLimiter:
 class JobOrchestrator:
     """
     Supervises job queue, concurrent execution, rate limiting, and cancellation.
-    Enforces scope checks before launching tools or sending traffic.
+    Performs target-scope preflight checks before launching adapters. This is not
+    a network egress firewall for connections made internally by external tools.
     """
 
     def __init__(
@@ -109,7 +110,7 @@ class JobOrchestrator:
             with self.semaphore:
                 # 1. Validating Scope
                 self.job_repo.update_status(job.id, JobStatus.VALIDATING_SCOPE)
-                self._emit_event(job.id, "info", "SCOPE_VALIDATION", "Validating targets against program scope rules...")
+                self._emit_event(job.id, "info", "SCOPE_VALIDATION", "Preflight-checking submitted targets against program scope rules...")
 
                 rules = self.scope_repo.list_by_program(job.program_id)
                 guard = ScopeGuard(rules)
