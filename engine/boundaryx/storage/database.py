@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import tempfile
-from typing import Generator, Optional
+from typing import Any, Generator, Optional
 
 logger = logging.getLogger("boundaryx.storage")
 
