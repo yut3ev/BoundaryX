@@ -39,6 +39,9 @@ class RedactionEngine:
     BEARER_PATTERN = re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE)
     BASIC_PATTERN = re.compile(r"(Basic\s+)[A-Za-z0-9+/=]+", re.IGNORECASE)
     JWT_PATTERN = re.compile(r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")
+    SENSITIVE_ASSIGNMENT_PATTERN = re.compile(
+        r'''(?ix)(?P<prefix>["']?(?:authorization|proxy-authorization|set-cookie|cookie2?|x-api-key|api[_-]?key|x-auth-token|access[_-]?token|refresh[_-]?token|id[_-]?token|client[_-]?secret|password|passwd|secret|token|session(?:[_-]?id)?|credential(?:s)?)["']?\s*[:=]\s*)(?P<value>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&}\]]+)'''
+    )
 
     def redact_headers(self, headers: Dict[str, str]) -> Dict[str, str]:
         """Redacts sensitive headers from a dictionary."""
@@ -81,7 +84,7 @@ class RedactionEngine:
     def redact_url(self, url: str) -> str:
         """Redacts sensitive query parameters like ?token=... or ?api_key=..."""
         scrubbed = re.sub(
-            r"([?&](?:token|access_token|key|api_key|secret|password|auth)=)[^&]*",
+            r"([?&](?:token|access[_-]?token|refresh[_-]?token|id[_-]?token|key|api[_-]?key|x-api-key|secret|password|passwd|auth(?:orization)?|session(?:[_-]?id)?|cookie|credential|client[_-]?secret)=)[^&#\s]*",
             r"\1[REDACTED]",
             url,
             flags=re.IGNORECASE,
@@ -91,8 +94,17 @@ class RedactionEngine:
     def redact_text(self, text: str) -> str:
         """Redacts raw text blocks (e.g. logs or stdout)."""
         scrubbed = self.BEARER_PATTERN.sub(r"\1[REDACTED_TOKEN]", text)
+        scrubbed = self.BASIC_PATTERN.sub(r"\1[REDACTED_CREDENTIALS]", scrubbed)
         scrubbed = self.JWT_PATTERN.sub("[REDACTED_JWT]", scrubbed)
         # Redact common API key patterns (e.g. AIzaSy... or sk-...)
         scrubbed = re.sub(r"AIzaSy[A-Za-z0-9_-]{33}", "[REDACTED_GOOGLE_API_KEY]", scrubbed)
         scrubbed = re.sub(r"sk-[A-Za-z0-9]{32,}", "[REDACTED_API_KEY]", scrubbed)
+        scrubbed = self.redact_url(scrubbed)
+
+        def replace_sensitive_assignment(match: re.Match[str]) -> str:
+            value = match.group("value")
+            quote = value[0] if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0] else ""
+            return f"{match.group('prefix')}{quote}[REDACTED]{quote}"
+
+        scrubbed = self.SENSITIVE_ASSIGNMENT_PATTERN.sub(replace_sensitive_assignment, scrubbed)
         return scrubbed

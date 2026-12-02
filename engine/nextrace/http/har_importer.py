@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from typing import List
+from urllib.parse import urlunsplit
 
 from nextrace.domain.enums import AssetType
 from nextrace.domain.models import Asset, HttpExchange, utc_now_iso
@@ -65,11 +66,19 @@ class HarImporter:
             # Register asset if in scope
             asset_id = None
             if decision.canonical_host and decision.canonical_host != "invalid":
+                scheme = (decision.scheme or "https").lower()
+                default_port = 443 if scheme == "https" else 80 if scheme == "http" else None
+                authority = decision.canonical_host
+                if decision.port is not None and decision.port != default_port:
+                    authority = f"{authority}:{decision.port}"
+                canonical_url = urlunsplit(
+                    (scheme, authority, decision.canonical_path or "/", "", "")
+                )
                 asset = Asset(
                     program_id=program_id,
                     asset_type=AssetType.URL,
-                    canonical_value=decision.canonical_host,
-                    display_value=raw_url,
+                    canonical_value=canonical_url,
+                    display_value=redacted_url,
                     scope_status=decision.status,
                 )
                 self.asset_repo.upsert(asset)

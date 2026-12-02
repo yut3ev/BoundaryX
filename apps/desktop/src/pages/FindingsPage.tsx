@@ -164,7 +164,9 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
                     onChange={(e) => setReviewAction(e.target.value)}
                     style={{ width: "160px" }}
                   >
-                    <option value="verified">Mark as Verified</option>
+                    <option value="verified" disabled={selectedFinding.evidence_ids.length === 0}>
+                      {selectedFinding.evidence_ids.length === 0 ? "Mark as Verified (evidence required)" : "Mark as Verified"}
+                    </option>
                     <option value="false_positive">Mark False Positive</option>
                     <option value="accepted_risk">Mark Accepted Risk</option>
                     <option value="needs_review">Needs More Review</option>
@@ -182,7 +184,10 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
                   className="btn btn-primary"
                   style={{ width: "100%", justifyContent: "center" }}
                   onClick={handleUpdateStatus}
-                  disabled={!reviewNote.trim()}
+                  disabled={
+                    !reviewNote.trim() ||
+                    (reviewAction === "verified" && selectedFinding.evidence_ids.length === 0)
+                  }
                 >
                   Confirm Review Decision
                 </button>

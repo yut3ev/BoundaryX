@@ -45,6 +45,16 @@ class HardenedHttpClient:
     """HTTP client that validates every redirect and bounds response memory use."""
 
     REDIRECT_CODES = (301, 302, 303, 307, 308)
+    SAFE_CROSS_ORIGIN_REDIRECT_HEADERS = {
+        "accept",
+        "accept-encoding",
+        "accept-language",
+        "cache-control",
+        "if-modified-since",
+        "if-none-match",
+        "range",
+        "user-agent",
+    }
 
     def __init__(
         self,
@@ -99,6 +109,40 @@ class HardenedHttpClient:
         if not decision.is_in_scope:
             reason = decision.denial_reason or "Target out of scope"
             raise ScopeDenialError(f"Request blocked by engine ScopeGuard: {reason}")
+
+    @staticmethod
+    def _origin(url: str) -> tuple[str, str, int]:
+        parsed = urllib.parse.urlsplit(url)
+        scheme = parsed.scheme.lower()
+        host = (parsed.hostname or "").rstrip(".").lower()
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ScopeDenialError("Invalid port in redirect URL") from exc
+        effective_port = port if port is not None else (443 if scheme == "https" else 80 if scheme == "http" else 0)
+        return scheme, host, effective_port
+
+    @classmethod
+    def _headers_for_redirect(
+        cls,
+        headers: Dict[str, str],
+        current_url: str,
+        next_url: str,
+        data: Optional[bytes] = None,
+    ) -> Dict[str, str]:
+        current_origin = cls._origin(current_url)
+        next_origin = cls._origin(next_url)
+        if current_origin[0] == "https" and next_origin[0] == "http":
+            raise ScopeDenialError("HTTPS-to-HTTP redirects are blocked")
+        if current_origin == next_origin:
+            return dict(headers)
+        if data is not None:
+            raise ScopeDenialError("Cross-origin redirects with request bodies are blocked")
+        return {
+            key: value
+            for key, value in headers.items()
+            if key.lower() in cls.SAFE_CROSS_ORIGIN_REDIRECT_HEADERS
+        }
 
     def _resolve_pinned_addresses(self, host: str, port: int) -> List[str]:
         """Resolve once per request hop and reject unsafe addresses by default."""
@@ -270,6 +314,10 @@ class HardenedHttpClient:
                             raise ScopeDenialError(
                                 f"Request blocked by engine ScopeGuard: {reason}"
                             )
+
+                        req_headers = self._headers_for_redirect(
+                            req_headers, current_url, next_url, current_data
+                        )
 
                         if exc.code == 303 or (exc.code in (301, 302) and current_method == "POST"):
                             current_method, current_data = "GET", None

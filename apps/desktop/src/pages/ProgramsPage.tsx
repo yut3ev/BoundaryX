@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Plus, Trash2, CheckCircle2, XCircle } from "lucide-react";
 import { Program, ScopeRule, ScopeDecision, ipc } from "../services/ipc";
 
@@ -26,16 +26,40 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
   // Live Scope Checker
   const [testTarget, setTestTarget] = useState("");
   const [testDecision, setTestDecision] = useState<ScopeDecision | null>(null);
+  const [testDecisionProgramId, setTestDecisionProgramId] = useState("");
+  const [rulesProgramId, setRulesProgramId] = useState("");
+  const rulesRequest = useRef(0);
+  const scopeCheckRequest = useRef(0);
 
   useEffect(() => {
+    rulesRequest.current += 1;
+    scopeCheckRequest.current += 1;
+    setRules([]);
+    setRulesProgramId("");
+    setTestDecision(null);
+    setTestDecisionProgramId("");
     if (activeProgramId) {
-      loadRules(activeProgramId);
+      void loadRules(activeProgramId);
     }
+    return () => {
+      rulesRequest.current += 1;
+      scopeCheckRequest.current += 1;
+    };
   }, [activeProgramId]);
 
   const loadRules = async (pid: string) => {
-    const list = await ipc.sendCommand<ScopeRule[]>("scope.list", { program_id: pid });
-    setRules(list);
+    const requestId = ++rulesRequest.current;
+    try {
+      const list = await ipc.sendCommand<ScopeRule[]>("scope.list", { program_id: pid });
+      if (requestId !== rulesRequest.current) return;
+      setRules(list);
+      setRulesProgramId(pid);
+    } catch {
+      if (requestId === rulesRequest.current) {
+        setRules([]);
+        setRulesProgramId(pid);
+      }
+    }
   };
 
   const handleCreateProgram = async () => {
@@ -52,6 +76,9 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 
   const handleAddRule = async () => {
     if (!newPattern.trim() || !activeProgramId) return;
+    scopeCheckRequest.current += 1;
+    setTestDecision(null);
+    setTestDecisionProgramId("");
     await ipc.sendCommand("scope.create_rule", {
       program_id: activeProgramId,
       rule_type: newRuleType,
@@ -65,14 +92,19 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 
   const handleTestScope = async () => {
     if (!testTarget.trim() || !activeProgramId) return;
+    const programId = activeProgramId;
+    const requestId = ++scopeCheckRequest.current;
     const dec = await ipc.sendCommand<ScopeDecision>("scope.evaluate", {
-      program_id: activeProgramId,
+      program_id: programId,
       target: testTarget.trim(),
     });
+    if (requestId !== scopeCheckRequest.current) return;
     setTestDecision(dec);
+    setTestDecisionProgramId(programId);
   };
 
   const activeProgram = programs.find((p) => p.id === activeProgramId);
+  const visibleRules = rulesProgramId === activeProgramId ? rules : [];
 
   return (
     <div className="page-body">
@@ -95,7 +127,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
         <div>
           <div className="card">
             <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "1rem" }}>
-              Active Scope Rules ({rules.length})
+              Active Scope Rules ({visibleRules.length})
             </h3>
 
             {/* Add Rule Inline Form */}
@@ -145,14 +177,14 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {rules.length === 0 ? (
+                  {visibleRules.length === 0 ? (
                     <tr>
                       <td colSpan={4} style={{ textAlign: "center", color: "var(--text-muted)", padding: "1.5rem" }}>
                         No scope rules configured yet. Add inclusion rules above.
                       </td>
                     </tr>
                   ) : (
-                    rules.map((r) => (
+                    visibleRules.map((r) => (
                       <tr key={r.id}>
                         <td>
                           <span className={`badge ${r.rule_type === "include" ? "badge-in-scope" : "badge-out-of-scope"}`}>
@@ -164,6 +196,9 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                         <td>
                           <button
                             onClick={async () => {
+                              scopeCheckRequest.current += 1;
+                              setTestDecision(null);
+                              setTestDecisionProgramId("");
                               await ipc.sendCommand("scope.delete_rule", { rule_id: r.id });
                               loadRules(activeProgramId);
                             }}
@@ -197,14 +232,19 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
                 className="form-input"
                 placeholder="https://staging.target.com/api"
                 value={testTarget}
-                onChange={(e) => setTestTarget(e.target.value)}
+                onChange={(e) => {
+                  scopeCheckRequest.current += 1;
+                  setTestTarget(e.target.value);
+                  setTestDecision(null);
+                  setTestDecisionProgramId("");
+                }}
               />
             </div>
             <button className="btn btn-secondary" style={{ width: "100%", justifyContent: "center" }} onClick={handleTestScope}>
               Check Scope Decision
             </button>
 
-            {testDecision && (
+            {testDecision && testDecisionProgramId === activeProgramId && (
               <div
                 style={{
                   marginTop: "1.25rem",

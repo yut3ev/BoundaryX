@@ -27,6 +27,39 @@ def test_scope_guard_exact_matching():
     assert d2.status == ScopeStatus.OUT_OF_SCOPE
 
 
+def test_scope_guard_requires_explicit_scheme_and_port_constraints():
+    guard = ScopeGuard([
+        ScopeRule(
+            program_id="p1",
+            rule_type=ScopeRuleType.INCLUDE,
+            matcher_type=MatcherType.DOMAIN,
+            pattern="example.com",
+            scheme="https",
+            port=8443,
+        )
+    ])
+
+    assert guard.evaluate("https://example.com:8443/api").is_in_scope is True
+    assert guard.evaluate("https://example.com/api").is_in_scope is False
+    assert guard.evaluate("example.com:8443/api").is_in_scope is False
+    assert guard.evaluate("http://example.com:8443/api").is_in_scope is False
+
+
+def test_scope_guard_url_prefix_rejects_dot_segment_traversal():
+    guard = ScopeGuard([
+        ScopeRule(
+            program_id="p1",
+            rule_type=ScopeRuleType.INCLUDE,
+            matcher_type=MatcherType.URL_PREFIX,
+            pattern="https://example.com/admin",
+        )
+    ])
+
+    assert guard.evaluate("https://example.com/admin/settings").is_in_scope is True
+    assert guard.evaluate("https://example.com/admin/../public").is_in_scope is False
+    assert guard.evaluate("https://example.com/admin/%252e%252e/public").is_in_scope is False
+
+
 def test_scope_guard_prevents_suffix_confusion():
     """
     Critical security test:

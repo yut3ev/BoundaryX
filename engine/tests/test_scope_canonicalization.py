@@ -50,3 +50,17 @@ def test_parse_and_canonicalize_target_bare_host_and_port():
     assert scheme is None
     assert port == 8080
     assert path == "/api/docs"
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "https://example.com/api%2fadmin",
+        "https://example.com/api%2Fadmin",
+        "https://example.com/api%5cadmin",
+        "https://example.com/api%255cadmin",
+    ],
+)
+def test_parse_and_canonicalize_target_rejects_encoded_separators(target):
+    with pytest.raises(ScopeCanonicalizationError, match="encoded separator"):
+        parse_and_canonicalize_target(target)

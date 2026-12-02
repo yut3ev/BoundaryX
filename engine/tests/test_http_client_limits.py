@@ -71,3 +71,48 @@ def test_http_client_returns_public_addresses_for_connection_pinning(monkeypatch
     )
     client = HardenedHttpClient([])
     assert client._resolve_pinned_addresses("example.com", 443) == ["8.8.8.8"]
+
+
+def test_cross_origin_redirect_strips_sensitive_and_custom_headers():
+    headers = {
+        "Authorization": "Bearer secret",
+        "Cookie": "session=secret",
+        "X-Api-Key": "custom-secret",
+        "Host": "first.example.com",
+        "Accept": "application/json",
+        "User-Agent": "NEXTRACE test",
+    }
+
+    redirected = HardenedHttpClient._headers_for_redirect(
+        headers,
+        "https://first.example.com/start",
+        "https://second.example.com/next",
+    )
+
+    assert redirected == {"Accept": "application/json", "User-Agent": "NEXTRACE test"}
+
+
+def test_same_origin_redirect_retains_headers_and_https_downgrade_is_blocked():
+    headers = {"Authorization": "Bearer secret", "Accept": "application/json"}
+    assert HardenedHttpClient._headers_for_redirect(
+        headers,
+        "https://example.com:443/start",
+        "https://example.com/next",
+    ) == headers
+
+    with pytest.raises(ScopeDenialError, match="HTTPS-to-HTTP"):
+        HardenedHttpClient._headers_for_redirect(
+            headers,
+            "https://example.com/start",
+            "http://example.com/next",
+        )
+
+
+def test_cross_origin_redirect_with_request_body_is_blocked():
+    with pytest.raises(ScopeDenialError, match="request bodies"):
+        HardenedHttpClient._headers_for_redirect(
+            {"Content-Type": "application/json"},
+            "https://first.example.com/start",
+            "https://second.example.com/next",
+            b'{"secret":"value"}',
+        )

@@ -39,6 +39,22 @@ def test_redaction_engine_json_body():
     assert redacted["profile"]["email"] == "user@target.com"
 
 
+def test_redaction_engine_scrubs_raw_urls_and_sensitive_assignments():
+    redactor = RedactionEngine()
+    text = (
+        'GET https://api.example.test/path?token=query-secret&keep=visible\n'
+        'password: plain-secret api_key="quoted-secret" '
+        'Authorization: Basic dXNlcjpwYXNzd29yZA=='
+    )
+
+    redacted = redactor.redact_text(text)
+
+    for secret in ("query-secret", "plain-secret", "quoted-secret", "dXNlcjpwYXNzd29yZA=="):
+        assert secret not in redacted
+    assert "token=[REDACTED]" in redacted
+    assert "keep=visible" in redacted
+
+
 def test_secret_store_encrypted_vault():
     with tempfile.TemporaryDirectory() as tmpdir:
         store = SecretStore(Path(tmpdir))

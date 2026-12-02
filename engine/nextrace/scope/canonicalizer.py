@@ -11,6 +11,24 @@ class ScopeCanonicalizationError(ValueError):
     pass
 
 
+def _canonicalize_path(path: str) -> str:
+    """Decode and normalize a path while rejecting traversal and ambiguous separators."""
+    current = path or "/"
+    for _ in range(6):
+        if re.search(r"(?i)%(?:2f|5c)", current):
+            raise ScopeCanonicalizationError("Path contains an ambiguous encoded separator")
+        decoded = unquote(current)
+        if "\\" in decoded or re.search(r"(?i)%(?:2f|5c)", decoded):
+            raise ScopeCanonicalizationError("Path contains an ambiguous encoded separator")
+        decoded = re.sub(r"/+", "/", decoded)
+        if any(segment in {".", ".."} for segment in decoded.split("/")):
+            raise ScopeCanonicalizationError("Path contains a dot-segment traversal")
+        if decoded == current:
+            return decoded
+        current = decoded
+    raise ScopeCanonicalizationError("Path contains excessive nested encoding")
+
+
 def canonicalize_host(host_str: str) -> str:
     """
     Safely canonicalize a hostname or IP address string.
@@ -84,20 +102,21 @@ def parse_and_canonicalize_target(target: str) -> Tuple[str, Optional[str], Opti
         if not parts.hostname:
             raise ScopeCanonicalizationError(f"Could not extract hostname from URL: {target}")
         host = canonicalize_host(parts.hostname)
-        port = parts.port
-        path = unquote(parts.path) if parts.path else "/"
-        # Normalize double slashes
-        path = re.sub(r"/+", "/", path)
+        try:
+            port = parts.port
+        except ValueError as err:
+            raise ScopeCanonicalizationError("Invalid port in URL target") from err
+        path = _canonicalize_path(parts.path)
         return host, scheme, port, path
     else:
         # Bare host with possible port or path
         # Split path if present
         if "/" in raw:
             host_port, path_part = raw.split("/", 1)
-            path = "/" + re.sub(r"/+", "/", unquote(path_part))
+            path = _canonicalize_path("/" + path_part)
         else:
             host_port = raw
-            path = "/"
+            path = _canonicalize_path("/")
 
         # Check port
         if ":" in host_port and not (host_port.startswith("[") and host_port.endswith("]")):

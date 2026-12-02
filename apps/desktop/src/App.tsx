@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopBar } from "./components/layout/TopBar";
 import { JobTray } from "./components/layout/JobTray";
@@ -23,16 +23,36 @@ export const App: React.FC = () => {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const programDataRequest = useRef(0);
+  const [programDataLoading, setProgramDataLoading] = useState(false);
+  const [programDataError, setProgramDataError] = useState(false);
 
   useEffect(() => {
     loadPrograms();
   }, []);
 
   useEffect(() => {
-    if (selectedProgramId) {
-      loadProgramData(selectedProgramId);
+    if (selectedProgramId) void loadProgramData(selectedProgramId);
+    else {
+      setAssets([]);
+      setFindings([]);
+      setJobs([]);
+      setProgramDataLoading(false);
     }
+    return () => {
+      programDataRequest.current += 1;
+    };
   }, [selectedProgramId]);
+
+  const selectProgram = (programId: string) => {
+    programDataRequest.current += 1;
+    setAssets([]);
+    setFindings([]);
+    setJobs([]);
+    setProgramDataError(false);
+    setProgramDataLoading(Boolean(programId));
+    setSelectedProgramId(programId);
+  };
 
   const loadPrograms = async () => {
     const list = await ipc.sendCommand<Program[]>("programs.list");
@@ -43,14 +63,28 @@ export const App: React.FC = () => {
   };
 
   const loadProgramData = async (pid: string) => {
-    const assetList = await ipc.sendCommand<Asset[]>("assets.list", { program_id: pid });
-    setAssets(assetList);
-
-    const findingList = await ipc.sendCommand<Finding[]>("findings.list", { program_id: pid });
-    setFindings(findingList);
-
-    const jobList = await ipc.sendCommand<Job[]>("jobs.list", { program_id: pid });
-    setJobs(jobList);
+    const requestId = ++programDataRequest.current;
+    setProgramDataLoading(true);
+    setProgramDataError(false);
+    try {
+      const [assetList, findingList, jobList] = await Promise.all([
+        ipc.sendCommand<Asset[]>("assets.list", { program_id: pid }),
+        ipc.sendCommand<Finding[]>("findings.list", { program_id: pid }),
+        ipc.sendCommand<Job[]>("jobs.list", { program_id: pid }),
+      ]);
+      if (requestId !== programDataRequest.current) return;
+      setAssets(assetList);
+      setFindings(findingList);
+      setJobs(jobList);
+    } catch {
+      if (requestId !== programDataRequest.current) return;
+      setAssets([]);
+      setFindings([]);
+      setJobs([]);
+      setProgramDataError(true);
+    } finally {
+      if (requestId === programDataRequest.current) setProgramDataLoading(false);
+    }
   };
 
 
@@ -93,7 +127,7 @@ export const App: React.FC = () => {
         onSelectTab={setCurrentTab}
         programs={programs}
         selectedProgramId={selectedProgramId}
-        onSelectProgram={setSelectedProgramId}
+        onSelectProgram={selectProgram}
       />
       <div className="main-content">
         <TopBar
@@ -102,6 +136,12 @@ export const App: React.FC = () => {
           onSearchChange={setSearchQuery}
           activeJobCount={activeJobCount}
         />
+        {programDataLoading && <div role="status" className="card">Loading the selected program’s local data…</div>}
+        {programDataError && (
+          <div role="alert" className="card">
+            Could not load the selected program’s local data. Please try again or select the program again.
+          </div>
+        )}
         {currentTab === "overview" && (
           <OverviewPage
             program={activeProgram}

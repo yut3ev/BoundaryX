@@ -10,6 +10,7 @@ interface JobsPageProps {
 }
 
 export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs }) => {
+  const [engineStatus, setEngineStatus] = useState<"checking" | "connected" | "unavailable" | "preview">("checking");
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [jobEvents, setJobEvents] = useState<JobEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -36,6 +37,25 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
   ];
 
   const selectedJobId = selectedJob?.id;
+
+  useEffect(() => {
+    let active = true;
+    const checkEngine = async () => {
+      try {
+        const result = await ipc.sendCommand<{ pong?: boolean; mode?: string }>("ping");
+        if (!active) return;
+        setEngineStatus(result.mode === "browser_preview" ? "preview" : result.pong === true ? "connected" : "unavailable");
+      } catch {
+        if (active) setEngineStatus("unavailable");
+      }
+    };
+    void checkEngine();
+    const timer = window.setInterval(() => void checkEngine(), 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedJobId) return;
@@ -206,7 +226,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
             <span key={briefingIndex} className="workspace-briefing-text">{briefingLines[briefingIndex]}</span>
           </div>
         </div>
-        <span className="badge badge-in-scope">Engine connected</span>
+        <span
+          className={`badge ${engineStatus === "connected" ? "badge-in-scope" : engineStatus === "unavailable" ? "badge-out-of-scope" : "badge-medium"}`}
+          aria-live="polite"
+        >
+          {engineStatus === "connected" ? "Engine connected" : engineStatus === "preview" ? "Browser preview — no engine" : engineStatus === "checking" ? "Checking engine…" : "Engine unavailable"}
+        </span>
       </div>
 
       <div className="card" style={{ marginBottom: "1.25rem" }}>

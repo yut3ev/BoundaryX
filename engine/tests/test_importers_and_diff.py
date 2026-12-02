@@ -44,6 +44,13 @@ def test_har_importer_and_redaction():
                                 "status": 200,
                                 "headers": []
                             }
+                        },
+                        {
+                            "request": {
+                                "method": "GET",
+                                "url": "https://api.example.com/admin?api_key=secondsecret"
+                            },
+                            "response": {"status": 200, "headers": []}
                         }
                     ]
                 }
@@ -64,11 +71,18 @@ def test_har_importer_and_redaction():
             importer = HarImporter(asset_repo)
             exchanges = importer.import_file(har_file, "p1", guard)
 
-            assert len(exchanges) == 1
+            assert len(exchanges) == 2
             ex = exchanges[0]
             assert "token=[REDACTED]" in ex.url_redacted
             assert ex.request_headers_redacted_json["Authorization"] == "Bearer [REDACTED_TOKEN]"
             assert ex.request_headers_redacted_json["Cookie"] == "[REDACTED]"
+            assets = asset_repo.list_by_program("p1")
+            assert {asset.canonical_value for asset in assets} == {
+                "https://api.example.com/users",
+                "https://api.example.com/admin",
+            }
+            assert all("supersecret123" not in asset.display_value for asset in assets)
+            assert all("secondsecret" not in asset.display_value for asset in assets)
         finally:
             db.close()
 

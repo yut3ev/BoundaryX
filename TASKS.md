@@ -2,6 +2,23 @@
 
 > The coding agent must update this file based on actual repository state and test outcomes. Do not mark tasks DONE without evidence.
 
+## Stage 7 — Repository audit and stabilization (2026-12-02)
+- [x] Inspect the working tree, repository structure, current CI workflows, and installed toolchain; dependency installations were kept in project-local environments.
+- [x] Review engine, frontend, security/scope, platform packaging, tests/CI, and product documentation for evidence-backed defects and verification gaps.
+- [x] Fix confirmed engine defects in wordlist extraction, HAR URL/secret handling, secret redaction, redirect credential forwarding, and scope URL canonicalization/matching; add focused regression tests.
+- [x] Fix frontend stale-program/scope decisions and make finding verification evidence-gated; replace the static engine badge with a real `ping` state and explicit browser-preview status.
+- [x] Correct the user guide and verification record; add the root Python package test job to CI and run browser UI smoke on pull requests; add smoke assertions for preview status and evidence-gated verification.
+- [x] Verify: engine `147 passed, 1 skipped`; root Python suite `213 passed`; engine Ruff passed; desktop TypeScript/production build passed.
+- [x] Browser UI smoke: installed Playwright/Chromium only inside the project, corrected the stale 10-page expectation/report index, and passed all 11 pages at desktop and mobile viewports, including the new preview-status and evidence-gating assertions.
+- [ ] BLOCKED: No Windows/macOS runtime test, native Tauri build, production egress-enforcement validation, or live-target scan was performed.
+
+## Stage 8 — Security analysis capability expansion (2026-12-02)
+- [x] Map requested capabilities to existing modules and identify safe, testable implementation increments; 18 capability areas were audited without modifying code during that review.
+- [x] Prioritize non-invasive local/offline analyzers; first increment is local OpenAPI/HAR API Intelligence, explicitly candidate-only.
+- [x] Keep this increment fully offline and file-bounded; no live checks, template refresh, or tool installation is triggered.
+- [x] Add focused UI smoke coverage and user documentation; `cd apps/desktop && npm run build` passed and `PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" node scripts/ui-smoke.mjs` passed (11 pages, desktop/mobile, including OpenAPI security alternatives, ID parameters, HAR path-template comparison, and secret redaction).
+- [ ] IN_PROGRESS: Continue with the next discrete offline feature; Scope Proof, attack graph integration, passive HAR secret/error analysis, dependency/CVE intelligence, SAST/secrets/container scanning, and evidence replay remain unimplemented or partial.
+
 ## Stage 0 — Repository discovery
 - [x] Inspect current files and `git status`. (Found existing PySide6 engine and build-kit documentation/spec files).
 - [x] Read `AGENT_RULES.md` and all relevant specs (`docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/INTEGRATIONS.md`, `docs/GEMINI_ANALYST.md`, `docs/THREAT_MODEL.md`, `docs/UI_UX.md`, `docs/TEST_PLAN.md`, `docs/LINUX_AND_RELEASE.md`, `docs/OFFICIAL_REFERENCES.md`, `docs/GITHUB_PROJECT.md`).

@@ -110,7 +110,10 @@ def generate_wordlist(files: list[str | Path], scope: str | None = None) -> list
                 for segment in urlsplit(url).path.split("/"):
                     if segment:
                         _add_candidate(segment, output, seen)
-        for match in _PATH.finditer(text):
+        # Absolute URLs have already been handled above. Remove them before the
+        # relative-path scan so an out-of-scope URL cannot leak its path tokens.
+        route_text = _URL.sub(" ", text)
+        for match in _PATH.finditer(route_text):
             for segment in match.group(0).split("/"):
                 if segment:
                     _add_candidate(segment, output, seen)

@@ -58,19 +58,29 @@ def matches_ip_or_cidr(target_host: str, pattern: str) -> bool:
             return False
 
 
+def _matches_scheme_port(
+    scheme: Optional[str],
+    port: Optional[int],
+    required_scheme: Optional[str],
+    required_port: Optional[int],
+) -> bool:
+    if required_scheme and (scheme is None or scheme.lower() != required_scheme.lower()):
+        return False
+    if required_port is not None:
+        effective_port = port
+        if effective_port is None and scheme:
+            effective_port = {"http": 80, "https": 443}.get(scheme.lower())
+        if effective_port != required_port:
+            return False
+    return True
+
+
 def matches_scope_rule(rule: ScopeRule, target_host: str, scheme: Optional[str] = None, port: Optional[int] = None, path: str = "/") -> bool:
     """
     Evaluates whether a target matches a specific ScopeRule.
     """
-    # Check scheme if specified in rule
-    if rule.scheme:
-        if scheme and scheme.lower() != rule.scheme.lower():
-            return False
-
-    # Check port if specified in rule
-    if rule.port is not None:
-        if port is not None and port != rule.port:
-            return False
+    if not _matches_scheme_port(scheme, port, rule.scheme, rule.port):
+        return False
 
     if rule.matcher_type == MatcherType.DOMAIN:
         return matches_domain(target_host, rule.pattern, rule.wildcard)
@@ -84,10 +94,7 @@ def matches_scope_rule(rule: ScopeRule, target_host: str, scheme: Optional[str] 
         if not matches_domain(target_host, p_host, rule.wildcard):
             return False
 
-        if p_scheme and scheme and p_scheme != scheme:
-            return False
-
-        if p_port is not None and port is not None and p_port != port:
+        if not _matches_scheme_port(scheme, port, p_scheme, p_port):
             return False
 
         # Path prefix check

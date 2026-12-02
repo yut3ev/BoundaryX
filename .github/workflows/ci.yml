@@ -65,6 +65,26 @@ jobs:
           cd apps/desktop
           npm run build
 
+  root-python-tests:
+    name: Root Python Package Suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install root package and test dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run root Python tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest tests -q
+
   desktop-rust-integration:
     name: Tauri Desktop Rust & Sidecar IPC Integration
     # Tauri v2's current GTK3 bindings require the distro package set that is

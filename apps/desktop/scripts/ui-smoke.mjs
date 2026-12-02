@@ -6,14 +6,15 @@ const output = process.env.NEXTRACE_SCREENSHOT_DIR || "artifacts/ui";
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const errors = [];
-const pages = [
-  "Overview",
+  const pages = [
+  "Command Center",
   "Programs & Scope",
-  "Assets",
-  "Recon Jobs",
-  "Traffic & API",
+  "Attack Surface",
+  "Recon Operations",
+  "Traffic & APIs",
   "Test Planner",
-  "Findings",
+  "Vulnerabilities",
+  "Standards & Recon",
   "Reports",
   "Toolchain",
   "Settings",
@@ -124,12 +125,26 @@ try {
   await searchInput.fill("info_disclosure");
   await functionalPage.locator("aside.sidebar nav button").nth(6).click();
   await functionalPage.getByText("=HYPERLINK", { exact: false }).waitFor();
+  await functionalPage.locator(".data-table tbody tr").filter({ hasText: "=HYPERLINK" }).click();
+  await functionalPage.locator(".card textarea").fill("Reviewed the available record; no supporting evidence is linked.");
+  const reviewAction = functionalPage.locator(".card select");
+  if (!(await reviewAction.locator('option[value="verified"]').isDisabled())) {
+    throw new Error("A finding without linked evidence must not offer verification.");
+  }
+  if (!(await functionalPage.getByRole("button", { name: "Confirm Review Decision" }).isDisabled())) {
+    throw new Error("A finding without linked evidence must not be marked verified.");
+  }
+  await reviewAction.selectOption("false_positive");
+  if (await functionalPage.getByRole("button", { name: "Confirm Review Decision" }).isDisabled()) {
+    throw new Error("A non-verification review decision should remain available with a written reason.");
+  }
   await searchInput.fill("no-such-finding");
   await functionalPage.getByText(/No findings match "no-such-finding"/).waitFor();
   await searchInput.fill("");
 
   if (await functionalPage.getByTitle("Cancel Job").count()) throw new Error("Unsupported job cancellation action is still exposed.");
   await functionalPage.locator("aside.sidebar nav button").nth(3).click();
+  await functionalPage.getByText("Browser preview — no engine", { exact: true }).waitFor();
   await functionalPage.locator(".data-table tbody tr").filter({ hasText: "passive_discovery" }).click();
   await functionalPage.getByText("Execution Timeline (2)").waitFor();
   await functionalPage.getByText("SCOPE VALIDATION", { exact: true }).waitFor();
@@ -164,7 +179,7 @@ try {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(testHar))
   });
-  await functionalPage.getByText(/redaction-test\.har: 1 records parsed locally/).waitFor();
+  await functionalPage.getByText(/redaction-test\.har \(HAR\): 1 records parsed locally/).waitFor();
   await functionalPage.getByText("Secrets redacted").waitFor();
   const trafficText = await functionalPage.locator("body").innerText();
   for (const secret of ["password123", "query-secret", "bearer-secret", "header-secret", "body-secret"]) {
@@ -172,8 +187,37 @@ try {
   }
   if (!trafficText.includes("[REDACTED]")) throw new Error("HAR redaction marker was not rendered.");
 
+  const apiSpec = {
+    openapi: "3.0.3",
+    security: [{ bearerAuth: [] }],
+    paths: {
+      "/users/{user_id}": { get: { security: [], parameters: [{ name: "user_id", in: "path" }] } },
+      "/health": { get: { summary: "Health" } },
+      "/reports": { get: { security: [{ apiKey: [] }, {}] } }
+    }
+  };
+  const comparisonHar = {
+    log: { entries: [
+      { request: { method: "GET", url: "https://example.test/users/123?token=private" }, response: { status: 200 }, time: 4 },
+      { request: { method: "GET", url: "https://example.test/admin/debug" }, response: { status: 200 }, time: 5 }
+    ] }
+  };
+  await functionalPage.locator('input[type="file"]').setInputFiles([
+    { name: "api-spec.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(apiSpec)) },
+    { name: "comparison.har", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(comparisonHar)) }
+  ]);
+  await functionalPage.getByText(/api-spec\.json \(OPENAPI\).*comparison\.har \(HAR\)/).waitFor();
+  await functionalPage.getByText("3 operations in spec", { exact: true }).waitFor();
+  await functionalPage.getByText("2 with optional or undeclared security", { exact: true }).waitFor();
+  await functionalPage.getByText("1 with ID-like parameters", { exact: true }).waitFor();
+  await functionalPage.getByText("1 HAR paths absent from spec", { exact: true }).waitFor();
+  await functionalPage.getByText(/Missing security declarations do not prove an endpoint/).waitFor();
+  const intelligenceText = await functionalPage.locator('[aria-label="Local API intelligence"]').innerText();
+  if (!intelligenceText.includes("GET /admin/debug")) throw new Error("HAR-only endpoint was not identified as a comparison candidate.");
+  if (intelligenceText.includes("/users/123")) throw new Error("OpenAPI path-template match was incorrectly reported as a shadow endpoint.");
+
   // Verify exported Markdown and CSV are real downloadable files with correct line endings.
-  await functionalPage.locator("aside.sidebar nav button").nth(7).click();
+  await functionalPage.locator("aside.sidebar nav button").nth(8).click();
   await functionalPage.locator(".page-body select.form-input").selectOption("markdown");
   const [markdownDownload] = await Promise.all([
     functionalPage.waitForEvent("download"),
