@@ -39,6 +39,7 @@
 - [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
 - [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
 - [x] DONE: Add truthful motion guidance and live-panel scan styling with reduced-motion support; verified by the desktop production build.
+- [x] DONE: Add deterministic, approval-gated Test Planner recommendations for in-scope assets; planner execution remains behind the existing job and Egress gates.
 
 ## Stage 3 — Gemini Analyst (Optional BYOK)
 - [x] AI provider abstraction and official `google-genai` SDK adapter.
@@ -71,4 +72,4 @@
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
 - Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.
-- Blocker: OS-level per-process egress enforcement backend is still not implemented; active network tools remain fail-closed by design.
+- Status: Opt-in Linux systemd Egress backend and self-check are implemented; Windows WFP and cross-distro production validation remain open. Active jobs stay fail-closed unless the configured backend verifies successfully.
