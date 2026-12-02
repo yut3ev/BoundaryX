@@ -34,7 +34,7 @@
 - [x] DONE: Re-validate every parsed tool output before persistence; out-of-scope assets and candidate findings are rejected and recorded as redacted scope-denial events.
 - [x] DONE: De-duplicate repeated scanner candidates by program, asset, category, and title while linking new Evidence to the existing finding.
 - [x] DONE: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review. Covered by the orchestrator evidence integration test.
-- [ ] TODO: Replace the current egress placeholder with a verifiable OS-level enforcement backend; active tools remain fail-closed until it passes self-check.
+- [ ] IN_PROGRESS: Add opt-in Linux systemd IP allowlist enforcement with self-check and explicit target/resolver addresses; Windows WFP backend and cross-distro production validation remain TODO.
 - [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.
 - [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
 - [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
@@ -67,7 +67,7 @@
 ## Latest verified test run
 - Date: 2026-12-02
 - Environment: Ubuntu Sandbox, Python 3.12.3, Node/npm with Vite 5.4.21.
-- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **104 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
+- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **106 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
 - Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.

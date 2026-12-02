@@ -6,7 +6,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Protocol, Sequence, Tuple
 
 logger = logging.getLogger("boundaryx.jobs.supervisor")
 
@@ -24,6 +24,11 @@ class ProcessTimeoutError(ProcessExecutionError):
 
 class ProcessOutputLimitError(ProcessExecutionError):
     """Raised when a child process exceeds the configured output limit."""
+
+
+class EgressArgvWrapper(Protocol):
+    def wrap_argv(self, argv: Sequence[str], allowed_addresses: Sequence[str]) -> List[str]:
+        """Wrap argv in an OS-enforced egress boundary."""
 
 
 class ProcessSupervisor:
@@ -80,6 +85,8 @@ class ProcessSupervisor:
         cwd: Optional[Path] = None,
         timeout_seconds: int = 300,
         cancel_event: Optional[threading.Event] = None,
+        egress_backend: Optional[EgressArgvWrapper] = None,
+        allowed_addresses: Optional[Sequence[str]] = None,
     ) -> Tuple[int, str, str]:
         """
         Runs a subprocess with bounded, concurrent output collection.
@@ -106,9 +113,16 @@ class ProcessSupervisor:
         else:
             popen_options["start_new_session"] = True
 
+        launch_argv = argv
+        if egress_backend is not None:
+            try:
+                launch_argv = egress_backend.wrap_argv(argv, allowed_addresses or [])
+            except (TypeError, ValueError) as exc:
+                raise ProcessExecutionError(f"Invalid egress boundary configuration: {exc}") from exc
+
         try:
             proc = subprocess.Popen(
-                argv,
+                launch_argv,
                 cwd=str(cwd) if cwd else None,
                 env=self.get_sanitized_env(),
                 stdout=subprocess.PIPE,
@@ -119,10 +133,10 @@ class ProcessSupervisor:
                 **popen_options,
             )
         except FileNotFoundError as exc:
-            raise ProcessExecutionError(f"Executable not found: {argv[0]}") from exc
+            raise ProcessExecutionError(f"Executable not found: {launch_argv[0]}") from exc
         except Exception as exc:
             raise ProcessExecutionError(
-                f"Failed to spawn process {argv[0]}: {exc}"
+                f"Failed to spawn process {launch_argv[0]}: {exc}"
             ) from exc
 
         stdout_data = bytearray()

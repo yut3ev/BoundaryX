@@ -12,6 +12,7 @@ from boundaryx.adapters.katana import KatanaAdapter
 from boundaryx.adapters.nuclei import NucleiAdapter
 from boundaryx.adapters.ffuf import FfufAdapter
 from boundaryx.adapters.subfinder import SubfinderAdapter
+from boundaryx.security.egress import NetworkEgressPolicy
 
 logger = logging.getLogger("boundaryx.adapters.registry")
 
@@ -154,6 +155,11 @@ class ToolRegistry:
         else:
             healthy, message = adapter.health_check()
 
+        network_activity = tool_spec.get("network_activity", "unspecified")
+        egress_decision = NetworkEgressPolicy().evaluate(network_activity)
+        egress_enforced = egress_decision.enforcement not in {"preflight_only", "unavailable"}
+        active_execution_allowed = execution_supported and egress_decision.allowed
+
         return {
             "id": tool_id,
             "title": tool_spec.get("title", tool_id),
@@ -167,31 +173,29 @@ class ToolRegistry:
             "official_homepage": tool_spec.get("official_homepage"),
             "docs_url": tool_spec.get("docs_url"),
             "active_by_default": tool_spec.get("active_by_default", False),
-            "network_activity": tool_spec.get("network_activity", "passive"),
+            "network_activity": network_activity,
             # ScopeGuard validates submitted targets but is not a socket firewall.
             "network_scope_enforcement": (
                 "passive_provider_dependent"
-                if tool_spec.get("network_activity", "passive") in {
+                if network_activity in {
                     "passive", "provider_dependent_passive", "passive_provider_dependent"
                 }
                 else "preflight_only"
             ),
-            "egress_enforced": False,
-            "requires_external_egress_control": tool_spec.get("network_activity", "unspecified") not in {
+            "egress_enforced": egress_enforced,
+            "requires_external_egress_control": network_activity not in {
                 "passive", "provider_dependent_passive", "passive_provider_dependent"
             },
-            "active_execution_allowed": tool_spec.get("network_activity", "unspecified") in {
-                "passive", "provider_dependent_passive", "passive_provider_dependent"
-            },
+            "active_execution_allowed": active_execution_allowed,
             "execution_blocked_reason": (
                 "Dedicated execution adapter is not implemented"
                 if not execution_supported
                 else (
                     "No verified OS-level per-process egress enforcement backend is configured"
-                    if tool_spec.get("network_activity", "unspecified") not in {
+                    if network_activity not in {
                         "passive", "provider_dependent_passive", "passive_provider_dependent"
                     }
-                    else None
+                    else None if egress_decision.allowed else egress_decision.reason
                 )
             ),
         }

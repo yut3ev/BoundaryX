@@ -183,10 +183,24 @@ class JobOrchestrator:
                 self._emit_event(job.id, "info", "TOOL_STARTED", f"Executing {adapter.capabilities().get('name')}...")
 
                 argv = adapter.build_argv(in_scope_targets, job.config_json)
+                allowed_addresses = self.egress_policy.allowed_addresses(in_scope_targets)
+                if egress_decision.backend is not None and not allowed_addresses:
+                    self._emit_event(
+                        job.id,
+                        "error",
+                        "EGRESS_BLOCKED",
+                        "No resolvable in-scope address is available for the OS egress allowlist",
+                    )
+                    self.job_repo.update_status(
+                        job.id, JobStatus.FAILED, error_code="EGRESS_ALLOWLIST_EMPTY"
+                    )
+                    return JobStatus.FAILED
                 code, stdout, stderr = adapter.supervisor.run_command(
                     argv,
                     timeout_seconds=timeout_seconds,
                     cancel_event=cancel_token,
+                    egress_backend=egress_decision.backend,
+                    allowed_addresses=allowed_addresses,
                 )
 
                 if cancel_token.is_set():

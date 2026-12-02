@@ -188,7 +188,7 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 - **Local Storage:** Assessment artifacts, scope rules, and findings are stored in a local SQLite database at `~/.boundaryx/boundaryx.db` (or platform equivalent). The SQLite database file is **not encrypted at rest** by the current implementation; protect it with OS account permissions and full-disk encryption.
 - **Outbound Network Traffic:**
   - Core engine operations, recon parsing, and reports run entirely locally.
-  - Active third-party network jobs (HTTP/DNS scanners and crawlers) are fail-closed and do not launch until a verified OS-level per-process egress backend is integrated. Scope preflight checks alone are not a network firewall.
+  - Active third-party network jobs (HTTP/DNS scanners and crawlers) are fail-closed unless the opt-in Linux systemd egress backend passes its self-check. Scope preflight checks alone are not a network firewall.
   - No telemetries or tracking beacons are transmitted.
 - **AI Hand-off Safeguards:**
   - Context is dispatched to the Gemini API **only** after explicit user confirmation in a dedicated review modal.
@@ -201,8 +201,22 @@ BoundaryX includes an optional AI-assisted hypothesis generation module powered 
 
 > **IMPORTANT:** BoundaryX is designed exclusively for authorized penetration testing, bug bounty programs with documented scope, and academic security research.
 
-- The built-in `ScopeGuard` rejects submitted targets outside authorized program definitions before execution and re-checks discovered assets. It does not constrain sockets opened internally by third-party tools; those active jobs remain blocked by default until OS-level egress enforcement is available.
+- The built-in `ScopeGuard` rejects submitted targets outside authorized program definitions before execution and re-checks discovered assets. Linux operators can enable the reviewed `systemd-run` IP allowlist backend with `BOUNDARYX_EGRESS_BACKEND=systemd` after provisioning a non-interactive `sudo` rule for `/usr/bin/systemd-run`; the backend denies all destinations except resolved target/resolver addresses and fails closed if its self-check fails. Windows remains fail-closed until a dedicated WFP backend is shipped.
 - Users are solely responsible for ensuring they possess written authorization from system owners prior to initiating active scans or test evaluations.
+
+---
+
+## 10.1 Linux Egress Sandbox (opt-in)
+
+The repository includes a Linux process-level egress wrapper for a host with systemd 255+ and a reviewed privileged execution policy. It is not enabled by default. On a disposable lab machine, verify the host prerequisites and self-check first:
+
+```bash
+sudo -n systemd-run --wait --pipe -p IPAddressDeny=any /bin/true
+BOUNDARYX_EGRESS_BACKEND=systemd python -c \
+  'from boundaryx.security.egress import NetworkEgressPolicy; print(NetworkEgressPolicy().evaluate("active_http"))'
+```
+
+Only after the command is reviewed for the deployment host should the operator grant the application account a narrowly scoped, non-interactive permission to run `/usr/bin/systemd-run`. The engine resolves the submitted in-scope targets and passes an explicit IP allowlist into the transient service. No address resolution or backend self-check means no active job. This is a development/lab sandbox path, not a claim of universal Linux support. Windows has no equivalent backend in this release and remains blocked.
 
 ---
 
