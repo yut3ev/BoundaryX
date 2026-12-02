@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import sys
 import tempfile
 from typing import Any, Dict, List
@@ -11,6 +12,7 @@ from boundaryx.storage.database import Database
 from boundaryx.storage.migrations import MigrationRunner
 from boundaryx.storage.repositories import (
     AssetRepository,
+    EvidenceRepository,
     FindingRepository,
     JobRepository,
     ProgramRepository,
@@ -215,19 +217,39 @@ def test_scanner_match_is_persisted_as_unverified_candidate():
             MigrationRunner(db, Path(__file__).resolve().parent.parent / "migrations").run_pending_migrations()
             job_repo, scope_repo, asset_repo = JobRepository(db), ScopeRuleRepository(db), AssetRepository(db)
             finding_repo, program_repo = FindingRepository(db), ProgramRepository(db)
+            evidence_repo = EvidenceRepository(db)
             program_id = "candidate-prog"
             program_repo.create(Program(id=program_id, name="Candidate Test"))
             scope_repo.create(ScopeRule(program_id=program_id, rule_type=ScopeRuleType.INCLUDE,
                                         matcher_type=MatcherType.DOMAIN, pattern="example.com", wildcard=True))
             job = Job(program_id=program_id, job_type=JobType.TEMPLATE_SCAN)
             job_repo.create(job)
-            status = JobOrchestrator(job_repo, scope_repo, asset_repo, finding_repo=finding_repo).run_adapter_job_sync(
+            status = JobOrchestrator(job_repo, scope_repo, asset_repo, finding_repo=finding_repo, evidence_repo=evidence_repo).run_adapter_job_sync(
                 job, MockScanner(), ["example.com"]
             )
             assert status == JobStatus.COMPLETED
             findings = finding_repo.list_by_program(program_id)
             assert len(findings) == 1
             assert findings[0].status == FindingStatus.NEEDS_REVIEW
-            assert findings[0].evidence_ids == []
+            assert len(findings[0].evidence_ids) == 1
+            evidence_id = findings[0].evidence_ids[0]
+            evidence_path = Path(tmpdir) / "evidence" / f"{evidence_id}.txt"
+            assert evidence_path.exists()
+            assert "[stdout]" in evidence_path.read_text(encoding="utf-8")
+            stored = evidence_path.read_text(encoding="utf-8")
+            assert findings[0].evidence_ids == [evidence_id]
+            assert hashlib.sha256(stored.encode("utf-8")).hexdigest() == evidence_repo.get(evidence_id).content_sha256
+
+            redacted = evidence_repo.create_tool_output(
+                program_id,
+                job.id,
+                "tool\nSECRET=leak",
+                "Authorization: Bearer super-secret-value",
+                "",
+            )
+            redacted_text = Path(redacted.content_ref).read_text(encoding="utf-8")
+            assert "super-secret-value" not in redacted_text
+            assert "SECRET=leak" not in redacted.title
+            assert redacted.content_sha256 == hashlib.sha256(redacted_text.encode("utf-8")).hexdigest()
         finally:
             db.close()

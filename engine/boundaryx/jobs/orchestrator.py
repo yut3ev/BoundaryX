@@ -8,7 +8,7 @@ from boundaryx.domain.enums import AssetType, Confidence, FindingStatus, JobStat
 from boundaryx.domain.models import Asset, AssetObservation, Finding, Job, JobEvent
 from boundaryx.scope.guard import ScopeGuard
 from boundaryx.security.egress import NetworkEgressPolicy
-from boundaryx.storage.repositories import AssetRepository, FindingRepository, JobRepository, ScopeRuleRepository
+from boundaryx.storage.repositories import AssetRepository, EvidenceRepository, FindingRepository, JobRepository, ScopeRuleRepository
 
 logger = logging.getLogger("boundaryx.jobs.orchestrator")
 
@@ -49,6 +49,7 @@ class JobOrchestrator:
         scope_repo: ScopeRuleRepository,
         asset_repo: AssetRepository,
         finding_repo: Optional[FindingRepository] = None,
+        evidence_repo: Optional[EvidenceRepository] = None,
         max_concurrency: int = 3,
         event_sink: Optional[Callable[[Dict[str, Any]], None]] = None,
     ):
@@ -56,6 +57,7 @@ class JobOrchestrator:
         self.scope_repo = scope_repo
         self.asset_repo = asset_repo
         self.finding_repo = finding_repo
+        self.evidence_repo = evidence_repo
         if isinstance(max_concurrency, bool) or max_concurrency < 1 or max_concurrency > 32:
             raise ValueError("max_concurrency must be between 1 and 32")
         self.max_concurrency = max_concurrency
@@ -190,6 +192,15 @@ class JobOrchestrator:
                     return JobStatus.CANCELLED
 
                 # 3. Parse Output & Populate Assets
+                tool_evidence = None
+                if self.evidence_repo is not None:
+                    tool_evidence = self.evidence_repo.create_tool_output(
+                        job.program_id,
+                        job.id,
+                        str(adapter.capabilities().get("name", "tool")),
+                        stdout,
+                        stderr,
+                    )
                 parsed = adapter.parse_output(stdout, stderr)
                 discovered_count = 0
                 candidate_count = 0
@@ -220,6 +231,7 @@ class JobOrchestrator:
                         source_type="tool",
                         source_name=adapter.capabilities().get("name", "tool"),
                         job_id=job.id,
+                        raw_evidence_id=tool_evidence.id if tool_evidence else None,
                         summary_json=item,
                     )
                     self.asset_repo.add_observation(obs)
@@ -242,6 +254,7 @@ class JobOrchestrator:
                             severity=severity,
                             confidence=confidence,
                             status=FindingStatus.NEEDS_REVIEW,
+                            evidence_ids=[tool_evidence.id] if tool_evidence else [],
                             impact="Automated match only; impact is not established until independently reproduced.",
                             actual_behavior="A bounded scanner reported a match; see job observation for provenance.",
                             expected_behavior="A human reviewer must reproduce the behavior and attach evidence.",

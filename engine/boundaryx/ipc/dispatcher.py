@@ -12,6 +12,7 @@ from boundaryx.storage.database import Database
 from boundaryx.storage.repositories import (
     AssetRepository,
     AuditRepository,
+    EvidenceRepository,
     FindingRepository,
     JobRepository,
     ProgramRepository,
@@ -39,6 +40,7 @@ class CommandDispatcher:
         audit_repo: AuditRepository,
         event_sink: Optional[Callable[[Dict[str, Any]], None]] = None,
         database: Optional[Database] = None,
+        evidence_repo: Optional[EvidenceRepository] = None,
     ):
         self.program_repo = program_repo
         self.scope_repo = scope_repo
@@ -49,6 +51,7 @@ class CommandDispatcher:
         self.audit_repo = audit_repo
         self.event_sink = event_sink
         self.database = database
+        self.evidence_repo = evidence_repo
 
         self._handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {
             "ping": self._cmd_ping,
@@ -366,6 +369,7 @@ class CommandDispatcher:
             self.scope_repo,
             self.asset_repo,
             finding_repo=self.finding_repo,
+            evidence_repo=self.evidence_repo,
             event_sink=self.event_sink,
         )
         status = orchestrator.run_adapter_job_sync(job, adapter, targets)

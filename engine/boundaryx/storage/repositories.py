@@ -1,9 +1,12 @@
+import hashlib
 import json
+import re
 from typing import Any, Dict, List, Optional
 
 from boundaryx.domain.enums import (
     AssetType,
     Confidence,
+    EvidenceType,
     FindingStatus,
     JobStatus,
     MatcherType,
@@ -15,6 +18,7 @@ from boundaryx.domain.models import (
     Asset,
     AssetObservation,
     AuditEvent,
+    Evidence,
     Finding,
     Job,
     JobEvent,
@@ -23,6 +27,61 @@ from boundaryx.domain.models import (
     utc_now_iso,
 )
 from boundaryx.storage.database import Database
+from boundaryx.security.redaction import RedactionEngine
+
+
+class EvidenceRepository:
+    """Persists redacted evidence blobs and their integrity metadata."""
+
+    def __init__(self, db: Database):
+        self.db = db
+        self.root = db.db_path.parent / "evidence"
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def get(self, evidence_id: str) -> Optional[Evidence]:
+        cur = self.db.conn.cursor()
+        cur.execute("SELECT * FROM evidence WHERE id = ?;", (evidence_id,))
+        row = cur.fetchone()
+        if not row:
+            return None
+        data = dict(row)
+        data["evidence_type"] = EvidenceType(data["evidence_type"])
+        return Evidence(**data)
+
+    def create_tool_output(self, program_id: str, job_id: str, tool_name: str, stdout: str, stderr: str) -> Evidence:
+        redactor = RedactionEngine()
+        content = redactor.redact_text(
+            f"[stdout]\n{stdout}\n\n[stderr]\n{stderr}"[:10 * 1024 * 1024]
+        )
+        safe_tool_name = re.sub(r"[^A-Za-z0-9_.:-]", "_", tool_name)[:80] or "tool"
+        evidence = Evidence(
+            program_id=program_id,
+            evidence_type=EvidenceType.TOOL_OUTPUT,
+            title=f"{safe_tool_name} output",
+            content_ref="",
+            content_sha256=hashlib.sha256(content.encode("utf-8")).hexdigest(),
+            size_bytes=len(content.encode("utf-8")),
+            redaction_state="redacted",
+            source_ref=job_id,
+        )
+        destination = self.root / f"{evidence.id}.txt"
+        try:
+            destination.write_text(content, encoding="utf-8")
+            destination.chmod(0o600)
+            evidence.content_ref = str(destination)
+            with self.db.transaction() as cur:
+                cur.execute(
+                    """INSERT INTO evidence
+                    (id, program_id, evidence_type, title, content_ref, content_sha256, size_bytes, redaction_state, source_ref, created_at, retention_class)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);""",
+                    (evidence.id, evidence.program_id, evidence.evidence_type.value, evidence.title,
+                     evidence.content_ref, evidence.content_sha256, evidence.size_bytes,
+                     evidence.redaction_state, evidence.source_ref, evidence.created_at, evidence.retention_class),
+                )
+        except Exception:
+            destination.unlink(missing_ok=True)
+            raise
+        return evidence
 
 
 class ProgramRepository:

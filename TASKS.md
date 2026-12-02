@@ -28,7 +28,7 @@
 - [x] DONE: Connect the desktop Recon Jobs workflow to `jobs.run`; keep `jobs.preflight` as a separate no-network action. Verified by the desktop production build and engine IPC path.
 - [x] DONE: Expose explicit Asset Discovery, Endpoint Discovery, Content Discovery, and Vulnerability Checks stage selection with bounded adapter configuration.
 - [x] DONE: Persist scanner candidate findings with provenance metadata and confidence without auto-verifying them. Covered by `test_scanner_match_is_persisted_as_unverified_candidate`.
-- [ ] TODO: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review.
+- [x] DONE: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review. Covered by the orchestrator evidence integration test.
 - [ ] TODO: Replace the current egress placeholder with a verifiable OS-level enforcement backend; active tools remain fail-closed until it passes self-check.
 - [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.
 - [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
@@ -59,10 +59,9 @@
 - [x] Test verification run recorded in `docs/TEST_RESULTS.md`.
 
 ## Latest verified test run
-- Date: 2026-10-16
-- Environments:
-  - Windows 11 x64, Python 3.13.13: `pytest engine/tests/` (43 passed) + `pytest tests/unit/ tests/security/` (169 passed)
-  - Ubuntu 24.04 LTS x86_64 Container (Clean clone): `pytest engine/tests/` (43 passed in 2.52s)
-  - Desktop Frontend Build: `npm run build` (`tsc && vite build`: passed in 8.96s)
-- Result: **212 passed, 0 failed (100% pass rate)**
-- Blockers / skipped tests: None. All 5 release gates verified.
+- Date: 2026-12-02
+- Environment: Ubuntu Sandbox, Python 3.12.3, Node/npm with Vite 5.4.21.
+- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **103 passed, 1 skipped**; `python3 -m pytest tests/test_job_orchestrator.py -q` after Evidence hardening = **5 passed**; `python3 -m compileall -q boundaryx` passed.
+- Desktop frontend: `npm run build` (`tsc && vite build`) passed.
+- Repository hygiene: `git diff --check` passed.
+- Blocker: OS-level per-process egress enforcement backend is still not implemented; active network tools remain fail-closed by design.

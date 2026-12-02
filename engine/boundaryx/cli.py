@@ -13,6 +13,7 @@ from boundaryx.storage.migrations import MigrationRunner
 from boundaryx.storage.repositories import (
     AssetRepository,
     AuditRepository,
+    EvidenceRepository,
     FindingRepository,
     JobRepository,
     ProgramRepository,
@@ -125,6 +126,7 @@ def main() -> None:
     finding_repo = FindingRepository(db)
     settings_repo = SettingsRepository(db)
     audit_repo = AuditRepository(db)
+    evidence_repo = EvidenceRepository(db)
 
     dispatcher = CommandDispatcher(
         program_repo=program_repo,
@@ -135,6 +137,7 @@ def main() -> None:
         settings_repo=settings_repo,
         audit_repo=audit_repo,
         database=db,
+        evidence_repo=evidence_repo,
     )
 
     if args.ipc:
