@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/tooling/cli/schema.json",
-  "productName": "BoundaryX",
+  "productName": "NEXTRACE",
   "version": "0.1.1",
-  "identifier": "com.boundaryx.app",
+  "identifier": "io.yut3ev.nextrace",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,9 +12,9 @@
   "app": {
     "windows": [
       {
-        "title": "BoundaryX — Security Research & Scope Workbench",
-        "width": 1280,
-        "height": 800,
+        "title": "NEXTRACE — Dark Intelligence Workspace",
+        "width": 1440,
+        "height": 900,
         "minWidth": 900,
         "minHeight": 600,
         "resizable": true,
