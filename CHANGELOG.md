@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## Unreleased
+
+### Changed
+- Rebranded the desktop UI and README with the supplied NexTrace wolf identity and `#FF3B30` accent palette.
+- Added a real dashboard preview and a wolf sprint / finish-line animation to the README.
+
 ## [0.1.0-RC1] - 2026-10-16
 
 ### Hardening & Pre-Release Verification Pass

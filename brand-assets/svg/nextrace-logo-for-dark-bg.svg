@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="150" viewBox="0 0 520 150" role="img" aria-label="NEXTRACE">
+<polygon points="18,30 44,30 41,37 15,37" fill="#FF3B30" opacity="0.6"/><polygon points="6,47 44,47 41,54 3,54" fill="#FF3B30"/><polygon points="22,64 44,64 41,71 19,71" fill="#FF3B30" opacity="0.6"/>
+<g transform="translate(40,0)"><polygon points="12,10 38,34 62,34 88,10 92,54 64,90 50,96 36,90 8,54" fill="#FF3B30"/><polygon points="30,50 47,58 33,64" fill="#0B0D10"/><polygon points="70,50 53,58 67,64" fill="#0B0D10"/><polygon points="43,78 57,78 50,87" fill="#0B0D10"/></g>
+<g transform="translate(150,43)" fill="none" stroke="#F4F6F8" stroke-width="9" stroke-linejoin="bevel" stroke-linecap="butt">
+<path d="M5 59 V5 L31 59 V5"/>
+<path transform="translate(46,0)" d="M31 5 H5 V59 H31 M5 32 H27"/>
+<path transform="translate(92,0)" stroke="#FF3B30" d="M5 5 L31 59 M31 5 L5 59"/>
+<path transform="translate(138,0)" d="M3 5 H33 M18 5 V59"/>
+<path transform="translate(184,0)" d="M5 59 V5 H25 L31 11 V25 L25 32 H5 M20 32 L31 59"/>
+<path transform="translate(230,0)" d="M4 59 L18 5 L32 59 M9 40 H27"/>
+<path transform="translate(276,0)" d="M31 5 H11 L5 11 V53 L11 59 H31"/>
+<path transform="translate(322,0)" d="M31 5 H5 V59 H31 M5 32 H27"/>
+</g>
+</svg>

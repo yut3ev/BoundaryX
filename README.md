@@ -9,9 +9,19 @@
   <img src="docs/assets/nextrace-readme.gif" alt="NEXTRACE workflow overview" width="100%" />
 </p>
 
+<p align="center"><strong>Meet the new wolf mark — sprinting through the scope-to-report workflow.</strong></p>
+
+<p align="center">
+  <img src="docs/assets/nextrace-dashboard.png" alt="NEXTRACE dashboard with the updated wolf identity and red accent theme" width="100%" />
+</p>
+
+<p align="center"><sub>Dashboard preview · local workspace · the empty state is intentional; no sample findings or fabricated metrics are shown.</sub></p>
+
+The updated identity pack is available in [`brand-assets/`](brand-assets/), including light/dark lockups, the wolf mark, SVGs, and app icons. The interface uses **signal red `#FF3B30`** for brand emphasis against a dark workspace. The animated README hero is generated from the supplied wolf mark by [`scripts/generate_readme_animation.py`](scripts/generate_readme_animation.py).
+
 <p align="center">
   <a href="https://github.com/yut3ev/NEXTRACE/actions/workflows/ci.yml"><img src="https://github.com/yut3ev/NEXTRACE/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF3B30.svg" alt="MIT license" /></a>
   <img src="https://img.shields.io/badge/Python-3.12%2B-brightgreen.svg" alt="Python 3.12+" />
   <img src="https://img.shields.io/badge/Tauri-v2-orange.svg" alt="Tauri v2" />
   <img src="https://img.shields.io/badge/TypeScript-5.6-blue.svg" alt="TypeScript 5.6" />

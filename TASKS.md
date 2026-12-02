@@ -76,3 +76,14 @@
 - Tauri source: `cargo fmt -- --check` passed. A GitHub Rust failure was traced to `Arc::clone` being called on a plain Tokio mutex in `EngineSupervisor`; the field is now shared through `Arc<Mutex<...>>`. Local `cargo check` is blocked by missing sandbox GTK/Pango/Cairo development packages, so GitHub CI remains the authoritative compile check for this fix.
 - Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.
 - Status: Opt-in Linux systemd Egress backend and self-check are implemented; Windows WFP and cross-distro production validation remain open. Active jobs stay fail-closed unless the configured backend verifies successfully.
+
+
+## Stage 2C — Brand refresh (2026-12-02)
+- [x] Replace frontend wolf mark and favicon with supplied NexTrace identity assets; retain full SVG/PNG pack in `brand-assets/`.
+- [x] Update primary frontend accent tokens and dashboard highlights to `#FF3B30`; preserve distinct semantic success/warning/error states.
+- [x] Rebuild animated README hero around the supplied wolf mark, sprint lane, finish gate, and rotating workflow emphasis.
+- [x] Capture and embed an actual dashboard preview; screenshot reflects the real empty state without fabricated records.
+- [x] Verify: `cd apps/desktop && npm run build` passed after the final styling changes.
+- [ ] UI smoke could not run: its `playwright` package is not installed in `apps/desktop` (`ERR_MODULE_NOT_FOUND`).
+- [ ] Python suites could not run: `pytest` is not installed in the sandbox Python environment. No test dependencies were installed as part of this visual-only task.
+- [x] `git diff --check` passed; visual smoke performed by opening Vite in headless Chromium and capturing the real dashboard.

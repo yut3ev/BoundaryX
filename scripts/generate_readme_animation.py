@@ -7,7 +7,7 @@ It keeps the exact architecture labels readable on GitHub and mobile.
 from __future__ import annotations
 
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/assets/nextrace-readme.gif"
@@ -23,7 +23,9 @@ CYAN = (67, 220, 229)
 VIOLET = (147, 111, 255)
 AMBER = (255, 191, 71)
 GREEN = (67, 224, 145)
-RED = (255, 102, 139)
+RED = (255, 59, 48)
+ACCENT = (255, 59, 48)
+WOLF = Image.open(ROOT / "brand-assets/png/nextrace-mark.png").convert("RGBA")
 
 FONT_DIR = Path("/usr/share/fonts/truetype/dejavu")
 REG = FONT_DIR / "DejaVuSans.ttf"
@@ -44,17 +46,38 @@ def centered(draw, text, box, fnt, fill=TEXT):
     draw.text(((x1 + x2 - (bb[2] - bb[0])) / 2, (y1 + y2 - (bb[3] - bb[1])) / 2 - 2), text, font=fnt, fill=fill)
 
 
-def draw_logo(draw, x, y, scale=1.0):
-    s = int(34 * scale)
-    # Minimal N mark: two rails and a diagonal trace.
-    draw.line((x, y + s, x + s * 0.22, y), fill=CYAN, width=max(3, int(5 * scale)))
-    draw.line((x + s * 0.22, y, x + s * 0.78, y + s), fill=VIOLET, width=max(3, int(5 * scale)))
-    draw.line((x + s * 0.78, y + s, x + s, y), fill=CYAN, width=max(3, int(5 * scale)))
-    draw.ellipse((x - 5 * scale, y + s - 5 * scale, x + 5 * scale, y + s + 5 * scale), fill=AMBER)
+def draw_logo(im, x, y, scale=1.0):
+    size = int(44 * scale)
+    mark = ImageOps.contain(WOLF, (size, size))
+    im.alpha_composite(mark, (int(x), int(y)))
+
+
+def draw_race_lane(draw, progress, frame):
+    # Clean, high-contrast sprint lane with a moving wolf and a visible finish gate.
+    x0, x1, y = 64, 1136, 136
+    draw.line((x0, y + 29, x1, y + 29), fill=(55, 62, 79), width=2)
+    draw.line((x0, y + 43, x1, y + 43), fill=(55, 62, 79), width=2)
+    for j in range(18):
+        x = x0 + ((j * 78 - frame * 12) % (x1 - x0))
+        draw.line((x, y + 31, x + 20, y + 41), fill=(64, 71, 87), width=2)
+    finish_x = x1 - 34
+    for row in range(6):
+        for col in range(2):
+            color = ACCENT if (row + col) % 2 == 0 else (239, 245, 255)
+            draw.rectangle((finish_x + col * 10, y + row * 8, finish_x + (col + 1) * 10, y + (row + 1) * 8), fill=color)
+    px = int(x0 + (x1 - x0 - 105) * progress)
+    draw.line((x0, y + 22, px + 5, y + 22), fill=ACCENT, width=2)
+    size = 62
+    mark = ImageOps.contain(WOLF, (size, size))
+    # Alternate small stride offsets to imply a running gait while preserving the supplied mark.
+    stride = 4 if frame % 2 else -3
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    im.alpha_composite(mark, (px, y - 14 + stride))
+    return im
 
 
 def make_frame(i: int) -> Image.Image:
-    im = Image.new("RGB", (W, H), BG)
+    im = Image.new("RGBA", (W, H), BG + (255,))
     d = ImageDraw.Draw(im)
 
     # Subtle technical grid.
@@ -63,24 +86,21 @@ def make_frame(i: int) -> Image.Image:
     for y in range(0, H, 40):
         d.line((0, y, W, y), fill=(12, 20, 38), width=1)
 
-    # Animated trace line in the header.
     progress = (i % 48) / 47
-    d.line((58, 92, 1142, 92), fill=(35, 51, 83), width=2)
-    px = int(58 + 1084 * progress)
-    d.line((58, 92, px, 92), fill=CYAN, width=4)
-    d.ellipse((px - 7, 85, px + 7, 99), fill=AMBER)
-
-    draw_logo(d, 64, 34, 1.0)
+    draw_logo(im, 64, 34, 1.0)
+    d = ImageDraw.Draw(im)
+    im.alpha_composite(draw_race_lane(d, progress, i))
+    d = ImageDraw.Draw(im)
     d.text((116, 30), "NEXTRACE", font=font(34, True), fill=TEXT)
     d.text((118, 70), "AUTHORIZED SECURITY RESEARCH WORKBENCH", font=font(15, True), fill=MUTED)
-    d.text((820, 43), "LOCAL • SCOPE-AWARE • AUDITABLE", font=font(14, True), fill=CYAN)
+    d.text((820, 43), "LOCAL • SCOPE-AWARE • AUDITABLE", font=font(14, True), fill=ACCENT)
 
     # Main pipeline cards.
     cards = [
-        ("DEFINE", "Program + Scope", CYAN),
-        ("DISCOVER", "Bounded Adapters", VIOLET),
-        ("VERIFY", "Evidence + Findings", AMBER),
-        ("REPORT", "Reviewable Output", GREEN),
+        ("DEFINE", "Program + Scope", ACCENT),
+        ("DISCOVER", "Bounded Adapters", (239, 245, 255)),
+        ("VERIFY", "Evidence + Findings", (239, 245, 255)),
+        ("REPORT", "Reviewable Output", (239, 245, 255)),
     ]
     y1, y2 = 184, 336
     left, gap, cw = 58, 22, 255
