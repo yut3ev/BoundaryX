@@ -107,3 +107,21 @@ def test_report_generator_csv_formula_injection_defense():
     assert "'=cmd|" in csv_output
     assert "'+SUM" in csv_output
     assert "'@HYPERLINK" in csv_output
+
+
+def test_report_generator_sarif_preserves_finding_provenance():
+    generator = ReportGenerator()
+    finding = Finding(
+        program_id="p1",
+        asset_id="asset-1",
+        title="Missing authorization check",
+        category="BOLA",
+        evidence_ids=["evidence-1"],
+    )
+    payload = __import__("json").loads(generator.generate_sarif([finding]))
+    result = payload["runs"][0]["results"][0]
+    assert payload["version"] == "2.1.0"
+    assert result["ruleId"] == "boundaryx/BOLA"
+    assert result["properties"]["evidence_ids"] == ["evidence-1"]
+    assert result["properties"]["boundaryx_status"] == "candidate"
+    assert result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "asset-1"

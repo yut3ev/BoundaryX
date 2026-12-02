@@ -209,3 +209,45 @@ th {{ background: #111827; }}
                 escape_csv_cell(f.review_reason),
             ])
         return output.getvalue()
+
+    def generate_sarif(self, findings: List[Finding]) -> str:
+        """Export recorded findings as SARIF without claiming unrecorded scans."""
+        level_by_severity = {
+            "critical": "error",
+            "high": "error",
+            "medium": "warning",
+            "low": "note",
+            "info": "note",
+            "unrated": "none",
+        }
+        rules = {}
+        results = []
+        for finding in findings:
+            rule_id = f"boundaryx/{finding.category or 'finding'}"
+            rules.setdefault(rule_id, {
+                "id": rule_id,
+                "name": finding.category or "finding",
+                "shortDescription": {"text": finding.category or "BoundaryX finding"},
+            })
+            result = {
+                "ruleId": rule_id,
+                "level": level_by_severity.get(finding.severity.value, "none"),
+                "message": {"text": finding.title},
+                "properties": {
+                    "boundaryx_status": finding.status.value,
+                    "boundaryx_confidence": finding.confidence.value,
+                    "evidence_ids": list(finding.evidence_ids),
+                },
+            }
+            if finding.asset_id:
+                result["locations"] = [{"physicalLocation": {"artifactLocation": {"uri": finding.asset_id}}}]
+            results.append(result)
+        document = {
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {"driver": {"name": "BoundaryX", "informationUri": "https://github.com/yut3ev/BoundaryX", "rules": list(rules.values())}},
+                "results": results,
+            }],
+        }
+        return json.dumps(document, indent=2)

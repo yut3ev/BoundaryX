@@ -40,6 +40,7 @@
 - [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
 - [x] DONE: Add truthful motion guidance and live-panel scan styling with reduced-motion support; verified by the desktop production build.
 - [x] DONE: Add deterministic, approval-gated Test Planner recommendations for in-scope assets; planner execution remains behind the existing job and Egress gates.
+- [x] DONE: Add SARIF 2.1.0 report export with severity mapping and evidence/status provenance; expose it in the desktop Reports view.
 
 ## Stage 3 — Gemini Analyst (Optional BYOK)
 - [x] AI provider abstraction and official `google-genai` SDK adapter.
@@ -68,7 +69,7 @@
 ## Latest verified test run
 - Date: 2026-12-02
 - Environment: Ubuntu Sandbox, Python 3.12.3, Node/npm with Vite 5.4.21.
-- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **106 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
+- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **110 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
 - Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.
