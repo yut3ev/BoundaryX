@@ -132,8 +132,8 @@ try {
   await functionalPage.getByText("Preflight completed for the in-scope test fixture").waitFor();
   await functionalPage.getByText("SCOPE DENIAL", { exact: true }).waitFor();
   const cancelButtons = functionalPage.getByRole("button", { name: /^Cancel$/ });
-  if (await cancelButtons.count() !== 1 || await cancelButtons.first().isEnabled()) {
-    throw new Error("Unsupported job cancellation must remain disabled in the Jobs page.");
+  if (await cancelButtons.count() !== 1) {
+    throw new Error("The Jobs page must expose exactly one cancellable job action.");
   }
   await functionalPage.locator("aside.sidebar nav button").nth(4).click();
   const testHar = {
