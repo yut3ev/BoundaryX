@@ -246,6 +246,17 @@ class AssetRepository:
             assets.append(Asset(**d))
         return assets
 
+    def get_by_id(self, asset_id: str) -> Optional[Asset]:
+        cur = self.db.conn.cursor()
+        cur.execute("SELECT * FROM assets WHERE id = ?;", (asset_id,))
+        row = cur.fetchone()
+        if row is None:
+            return None
+        data = dict(row)
+        data["asset_type"] = AssetType(data["asset_type"])
+        data["scope_status"] = ScopeStatus(data["scope_status"])
+        return Asset(**data)
+
     def add_observation(self, obs: AssetObservation) -> AssetObservation:
         with self.db.transaction() as cur:
             cur.execute(
@@ -267,6 +278,22 @@ class AssetRepository:
                 ),
             )
         return obs
+
+    def list_observations(self, asset_id: str) -> List[AssetObservation]:
+        cur = self.db.conn.cursor()
+        cur.execute(
+            "SELECT * FROM asset_observations WHERE asset_id = ? ORDER BY observed_at DESC, id DESC LIMIT 200;",
+            (asset_id,),
+        )
+        observations = []
+        for row in cur.fetchall():
+            data = dict(row)
+            try:
+                data["summary_json"] = json.loads(data["summary_json"] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                data["summary_json"] = {}
+            observations.append(AssetObservation(**data))
+        return observations
 
 
 class JobRepository:

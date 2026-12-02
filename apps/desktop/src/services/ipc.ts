@@ -36,6 +36,20 @@ export interface Asset {
   scope_status: "in_scope" | "out_of_scope" | "unknown";
   importance: number;
   created_at: string;
+  first_seen_at?: string;
+}
+
+export interface AssetObservation {
+  id: string;
+  asset_id: string;
+  source_type: string;
+  source_name: string;
+  tool_version?: string;
+  job_id?: string;
+  observed_at: string;
+  confidence: number;
+  summary_json: Record<string, unknown>;
+  raw_evidence_id?: string;
 }
 
 export interface Job {
@@ -218,6 +232,14 @@ class IPCClient {
     if (command === "assets.list" || command === "findings.list" || command === "jobs.list") {
       // Browser preview reads only explicitly stored local records; it never fabricates data.
       return items.filter((item: any) => item.program_id === payload.program_id) as unknown as T;
+    }
+
+    if (command === "assets.observations") {
+      const assets = JSON.parse(localStorage.getItem("nextrace_mock_assets") || "[]");
+      const asset = assets.find((item: any) => item.id === payload.asset_id && item.program_id === payload.program_id);
+      if (!asset) return [] as unknown as T;
+      const observations = JSON.parse(localStorage.getItem("nextrace_mock_asset_observations") || "[]");
+      return observations.filter((item: any) => item.asset_id === payload.asset_id) as unknown as T;
     }
 
     if (command === "planner.plan") {

@@ -1,7 +1,8 @@
-from pathlib import Path
 import hashlib
 import sys
 import tempfile
+from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List
 
 from nextrace.adapters.base import ToolAdapter
@@ -136,6 +137,59 @@ def test_job_orchestrator_scope_enforcement_and_execution():
             assert timeout_status == JobStatus.FAILED
             timeout_events = job_repo.list_events(invalid_timeout_job.id)
             assert any(event.event_type == "JOB_FAILED" for event in timeout_events)
+        finally:
+            db.close()
+
+
+def test_passive_osint_observation_records_provider_and_rejects_out_of_scope_result():
+    class MockPassiveAdapter(MockSubprocessAdapter):
+        def capabilities(self) -> Dict[str, Any]:
+            return {"name": "MockPassiveCollector", "supports_cancellation": True,
+                    "network_activity": "passive_provider_dependent"}
+
+        def parse_output(self, stdout: str, stderr: str) -> List[Dict[str, Any]]:
+            return [
+                {"asset_type": "subdomain", "value": "api.example.com", "source": "fixture-ct", "input": "example.com"},
+                {"asset_type": "subdomain", "value": "outside.attacker.test", "source": "fixture-ct", "input": "example.com"},
+            ]
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db = Database(Path(tmpdir) / "osint_provenance_test.db")
+        try:
+            MigrationRunner(db, Path(__file__).resolve().parent.parent / "migrations").run_pending_migrations()
+            job_repo = JobRepository(db)
+            scope_repo = ScopeRuleRepository(db)
+            asset_repo = AssetRepository(db)
+            program_repo = ProgramRepository(db)
+            program_id = "osint-provenance-program"
+            program_repo.create(Program(id=program_id, name="OSINT provenance test"))
+            scope_repo.create(ScopeRule(
+                program_id=program_id,
+                rule_type=ScopeRuleType.INCLUDE,
+                matcher_type=MatcherType.DOMAIN,
+                pattern="example.com",
+                wildcard=True,
+            ))
+            job = Job(program_id=program_id, job_type=JobType.SUBDOMAIN_DISCOVERY)
+            job_repo.create(job)
+
+            status = JobOrchestrator(job_repo, scope_repo, asset_repo).run_adapter_job_sync(
+                job, MockPassiveAdapter(), ["example.com"]
+            )
+
+            assert status == JobStatus.COMPLETED
+            assets = asset_repo.list_by_program(program_id)
+            assert [asset.display_value for asset in assets] == ["api.example.com"]
+            observations = asset_repo.list_observations(assets[0].id)
+            assert len(observations) == 1
+            observation = observations[0]
+            assert observation.source_type == "osint"
+            assert observation.source_name == "fixture-ct"
+            assert observation.summary_json["collector_name"] == "MockPassiveCollector"
+            assert observation.summary_json["input"] == "example.com"
+            assert observation.job_id == job.id
+            datetime.fromisoformat(observation.observed_at.replace("Z", "+00:00"))
+            assert job_repo.get(job.id).summary_json["scope_rejected_count"] == 1
         finally:
             db.close()
 

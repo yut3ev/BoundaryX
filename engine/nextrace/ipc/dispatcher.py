@@ -79,6 +79,7 @@ class CommandDispatcher:
             "scope.delete_rule": self._cmd_scope_delete_rule,
             "scope.evaluate": self._cmd_scope_evaluate,
             "assets.list": self._cmd_assets_list,
+            "assets.observations": self._cmd_assets_observations,
             "planner.plan": self._cmd_planner_plan,
             "jobs.list": self._cmd_jobs_list,
             "jobs.preflight": self._cmd_jobs_preflight,
@@ -230,6 +231,20 @@ class CommandDispatcher:
             raise IPCError("INVALID_ARGUMENTS", "program_id is required")
         assets = self.asset_repo.list_by_program(pid)
         return [a.model_dump() for a in assets]
+
+    def _cmd_assets_observations(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        program_id = payload.get("program_id")
+        asset_id = payload.get("asset_id")
+        if not isinstance(program_id, str) or not program_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if not isinstance(asset_id, str) or not asset_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "asset_id is required")
+        if self.program_repo.get(program_id) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        asset = self.asset_repo.get_by_id(asset_id)
+        if asset is None or asset.program_id != program_id:
+            raise IPCError("NOT_FOUND", "Asset does not exist in the selected program")
+        return [item.model_dump() for item in self.asset_repo.list_observations(asset_id)]
 
     def _cmd_planner_plan(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
         pid = payload.get("program_id")

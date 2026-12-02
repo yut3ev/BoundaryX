@@ -96,6 +96,22 @@ class JobOrchestrator:
             except Exception:
                 pass
 
+    @staticmethod
+    def _observation_provenance(adapter: ToolAdapter, item: Dict[str, Any]) -> tuple[str, str, Dict[str, Any]]:
+        capabilities = adapter.capabilities()
+        collector_name = str(capabilities.get("name") or "tool").strip()[:120] or "tool"
+        is_passive = str(capabilities.get("network_activity") or "").lower().startswith("passive")
+        source_type = "osint" if is_passive else "tool"
+        source_name = collector_name
+        provider = item.get("source")
+        if is_passive and isinstance(provider, str):
+            candidate = provider.strip()
+            if candidate and len(candidate) <= 120 and all(char.isprintable() for char in candidate):
+                source_name = candidate
+        summary = dict(item)
+        summary["collector_name"] = collector_name
+        return source_type, source_name, summary
+
     def request_cancel(self, job_id: str) -> bool:
         with self._lock:
             token = self._cancel_tokens.get(job_id)
@@ -254,13 +270,14 @@ class JobOrchestrator:
                     )
                     self.asset_repo.upsert(asset)
 
+                    source_type, source_name, observation_summary = self._observation_provenance(adapter, item)
                     obs = AssetObservation(
                         asset_id=asset.id,
-                        source_type="tool",
-                        source_name=adapter.capabilities().get("name", "tool"),
+                        source_type=source_type,
+                        source_name=source_name,
                         job_id=job.id,
                         raw_evidence_id=tool_evidence.id if tool_evidence else None,
-                        summary_json=item,
+                        summary_json=observation_summary,
                     )
                     self.asset_repo.add_observation(obs)
                     discovered_count += 1

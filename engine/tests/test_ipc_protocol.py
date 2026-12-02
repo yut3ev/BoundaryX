@@ -5,7 +5,7 @@ import tempfile
 import pytest
 
 from nextrace.domain.enums import JobStatus, JobType
-from nextrace.domain.models import Finding, Job, Program
+from nextrace.domain.models import Asset, AssetObservation, Finding, Job, Program
 from nextrace.ipc.dispatcher import CommandDispatcher
 from nextrace.ipc.protocol import (
     MAX_PAYLOAD_BYTES,
@@ -172,5 +172,65 @@ def test_ipc_jobs_cancel_marks_queued_job_cancelled(tmp_path: Path):
         })))
         assert response.success is True
         assert response.data["status"] == JobStatus.CANCELLED.value
+    finally:
+        db.close()
+
+
+def test_ipc_asset_observations_are_program_bound_and_decoded(tmp_path: Path):
+    db = Database(tmp_path / "asset-observations-ipc.db")
+    try:
+        MigrationRunner(db, Path(__file__).resolve().parent.parent / "migrations").run_pending_migrations()
+        programs = ProgramRepository(db)
+        program = programs.create(Program(name="Asset provenance"))
+        other_program = programs.create(Program(name="Other program"))
+        assets = AssetRepository(db)
+        asset = assets.upsert(Asset(
+            program_id=program.id,
+            canonical_value="api.example.test",
+            display_value="api.example.test",
+        ))
+        assets.add_observation(AssetObservation(
+            asset_id=asset.id,
+            source_type="osint",
+            source_name="fixture-ct",
+            summary_json={"collector_name": "MockSubfinder", "source": "fixture-ct"},
+        ))
+        dispatcher = CommandDispatcher(
+            program_repo=programs,
+            scope_repo=ScopeRuleRepository(db),
+            asset_repo=assets,
+            job_repo=JobRepository(db),
+            finding_repo=FindingRepository(db),
+            settings_repo=SettingsRepository(db),
+            audit_repo=AuditRepository(db),
+        )
+
+        response = dispatcher.dispatch(parse_ipc_line(json.dumps({
+            "request_id": "asset-observations",
+            "command": "assets.observations",
+            "payload": {"program_id": program.id, "asset_id": asset.id},
+        })))
+        assert response.success is True
+        assert len(response.data) == 1
+        assert response.data[0]["source_type"] == "osint"
+        assert response.data[0]["source_name"] == "fixture-ct"
+        assert response.data[0]["summary_json"]["collector_name"] == "MockSubfinder"
+        assert response.data[0]["observed_at"]
+
+        cross_program = dispatcher.dispatch(parse_ipc_line(json.dumps({
+            "request_id": "asset-observations-cross-program",
+            "command": "assets.observations",
+            "payload": {"program_id": other_program.id, "asset_id": asset.id},
+        })))
+        assert cross_program.success is False
+        assert cross_program.error["code"] == "NOT_FOUND"
+
+        missing_asset = dispatcher.dispatch(parse_ipc_line(json.dumps({
+            "request_id": "asset-observations-invalid",
+            "command": "assets.observations",
+            "payload": {"program_id": program.id},
+        })))
+        assert missing_asset.success is False
+        assert missing_asset.error["code"] == "INVALID_ARGUMENTS"
     finally:
         db.close()

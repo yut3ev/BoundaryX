@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Asset, Program } from "../services/ipc";
+import React, { useEffect, useState } from "react";
+import { Asset, AssetObservation, Program, ipc } from "../services/ipc";
 
 interface AssetsPageProps {
   program?: Program;
@@ -11,6 +11,42 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets, searchQ
   const [filterType, setFilterType] = useState<string>("all");
   const [filterScope, setFilterScope] = useState<string>("all");
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
+  const [observations, setObservations] = useState<AssetObservation[]>([]);
+  const [observationsLoading, setObservationsLoading] = useState(false);
+  const [observationsError, setObservationsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    setSelectedAsset(null);
+  }, [program?.id]);
+
+  useEffect(() => {
+    if (!selectedAsset || !program?.id) {
+      setObservations([]);
+      setObservationsLoading(false);
+      setObservationsError(false);
+      return;
+    }
+
+    let cancelled = false;
+    setObservationsLoading(true);
+    setObservationsError(false);
+    ipc.sendCommand<AssetObservation[]>("assets.observations", {
+      program_id: program.id,
+      asset_id: selectedAsset.id,
+    }).then((items) => {
+      if (!cancelled) setObservations(items);
+    }).catch(() => {
+      if (!cancelled) {
+        setObservations([]);
+        setObservationsError(true);
+      }
+    }).finally(() => {
+      if (!cancelled) setObservationsLoading(false);
+    });
+
+    return () => { cancelled = true; };
+  }, [program?.id, selectedAsset?.id, reloadKey]);
 
   const filtered = assets.filter((a) => {
     if (filterType !== "all" && a.asset_type !== filterType) return false;
@@ -55,7 +91,6 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets, searchQ
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: selectedAsset ? "1fr 340px" : "1fr", gap: "1.5rem" }}>
-        {/* Table */}
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -99,13 +134,13 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets, searchQ
           </table>
         </div>
 
-        {/* Detail Drawer */}
         {selectedAsset && (
           <div className="card" style={{ height: "fit-content" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
               <h3 style={{ fontSize: "1rem", fontWeight: 600 }}>Asset Details</h3>
               <button
                 onClick={() => setSelectedAsset(null)}
+                aria-label="Close asset details"
                 style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}
               >
                 ✕
@@ -128,8 +163,57 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ program, assets, searchQ
               </div>
               <div>
                 <label className="form-label">First Seen</label>
-                <div style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>{selectedAsset.created_at}</div>
+                <div style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>{selectedAsset.first_seen_at || selectedAsset.created_at}</div>
               </div>
+
+              <section aria-label="Observation provenance" style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "0.9rem", marginTop: "0.2rem" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.6rem" }}>
+                  <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: 600 }}>Observation Provenance</h4>
+                  <span style={{ color: "var(--text-muted)", fontSize: "0.68rem" }}>latest 200</span>
+                </div>
+                {observationsLoading ? (
+                  <div role="status" style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>Loading stored provenance…</div>
+                ) : observationsError ? (
+                  <div role="alert" style={{ fontSize: "0.78rem" }}>
+                    <div style={{ color: "var(--text-muted)", marginBottom: "0.4rem" }}>Could not load provenance from the local engine.</div>
+                    <button className="btn btn-secondary" onClick={() => setReloadKey((value) => value + 1)}>Retry</button>
+                  </div>
+                ) : observations.length === 0 ? (
+                  <div style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>
+                    No observations are recorded for this asset yet. This view displays stored records only; it does not query OSINT providers.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+                    {observations.map((observation) => {
+                      const summary = observation.summary_json || {};
+                      const collector = typeof summary.collector_name === "string" ? summary.collector_name : "";
+                      const observedDate = new Date(observation.observed_at);
+                      const observedLabel = Number.isNaN(observedDate.getTime())
+                        ? observation.observed_at
+                        : observedDate.toLocaleString();
+                      return (
+                        <article key={observation.id} style={{ border: "1px solid var(--border-subtle)", borderRadius: "8px", padding: "0.65rem", display: "grid", gap: "0.45rem" }}>
+                          <div><span className="badge badge-unrated">{observation.source_type.toUpperCase()}</span></div>
+                          <div>
+                            <label className="form-label">{observation.source_type === "osint" ? "Provider Source" : "Source"}</label>
+                            <div style={{ wordBreak: "break-word" }}>{observation.source_name}</div>
+                          </div>
+                          {collector && collector !== observation.source_name && (
+                            <div>
+                              <label className="form-label">Collector</label>
+                              <div>{collector}</div>
+                            </div>
+                          )}
+                          <div>
+                            <label className="form-label">Collected At</label>
+                            <time dateTime={observation.observed_at} style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>{observedLabel}</time>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
             </div>
           </div>
         )}

@@ -45,3 +45,18 @@ For this feature increment, `cd apps/desktop && npm run build` passed (TypeScrip
 ## GitHub Actions Qt runtime follow-up — December 2, 2026
 
 The root Python job's `python -m pytest tests -q` invocation exited during pytest configuration: `pytest-qt` imported QtGui and failed with `ImportError: libEGL.so.1: cannot open shared object file`. This occurred before test collection and is a runner system-library issue, not a reported test assertion failure. The CI workflow now installs Qt/EGL and common headless Qt platform libraries before installing/running the root package tests. Re-running `./.venv/bin/python -m pytest tests -q` in the existing project-local environment passed: **213 passed** (Python 3.12.3). The CI workflow YAML also parsed successfully with the existing engine virtual environment's PyYAML. These local checks do not verify the hosted runner fix; do not treat the remote suite as passing until Actions completes.
+
+## OSINT provenance and source catalogue — December 2, 2026
+
+After the sandbox reset, the clean `main` checkout was reconstructed and the restored feature files were compared with the remote repository before being reapplied. All checks below were rerun against that reconstructed working tree. Python and JavaScript test dependencies and Chromium were installed only in project-local environments/directories.
+
+| Check | Result | Notes |
+| :--- | :--- | :--- |
+| Engine tests | **149 passed, 1 skipped** | `cd engine && ../.venv/bin/python -m pytest tests -q`; includes provider provenance, out-of-scope rejection, IPC program ownership, and JSON decoding fixtures. |
+| Engine Ruff | **Passed** | `cd engine && ../.venv/bin/ruff check nextrace tests`. |
+| Root Python package tests | **213 passed** | `QT_QPA_PLATFORM=offscreen QTWEBENGINE_DISABLE_SANDBOX=1 ./.venv/bin/python -m pytest tests -q`. |
+| Desktop production build | **Passed** | `cd apps/desktop && npm run build`. |
+| Browser UI smoke | **Passed** | `PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" node scripts/ui-smoke.mjs`; 11 pages at desktop and mobile sizes, including source, collector, and collection-time rendering from an explicit fixture. |
+| Patch whitespace check | **Passed** | `git diff --check`. |
+
+The smoke and unit tests used only local fixtures/mocks. No OSINT provider, external target, URL submission service, or personal-data source was queried. The requested BuiltWith, Wappalyzer, Wayback Machine, crt.sh, DNSdumpster, SecurityTrails, Shodan, Censys, URLScan, ViewDNS, Netcraft, SpyOnWeb, and Web-Check integrations remain documented as backlog items. Subfinder is represented by an existing adapter; HTTPx remains an active adapter subject to scope/egress controls. Hosted GitHub Actions has not yet been checked for this new commit.

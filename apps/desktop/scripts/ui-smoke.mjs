@@ -81,6 +81,11 @@ try {
         scope_status: "in_scope", importance: 3, created_at: new Date().toISOString()
       }
     ]));
+    localStorage.setItem("nextrace_mock_asset_observations", JSON.stringify([{
+      id: "smoke-observation-1", asset_id: "smoke-asset-1", source_type: "osint",
+      source_name: "fixture-ct", observed_at: new Date().toISOString(), confidence: 0.85,
+      summary_json: { collector_name: "MockSubfinder", source: "fixture-ct" }
+    }]));
     localStorage.setItem("nextrace_mock_jobs", JSON.stringify([{
       id: "smoke-running-job", program_id: "smoke-program", job_type: "passive_discovery", status: "running",
       created_at: new Date().toISOString(), summary_json: { discovered_count: 0 }
@@ -119,6 +124,11 @@ try {
   await functionalPage.getByText("portal.example.com").waitFor();
   const assetRows = await functionalPage.locator(".page-body tbody").innerText();
   if (assetRows.includes("api.example.com")) throw new Error("Asset search did not filter unrelated results.");
+  await functionalPage.locator(".data-table tbody tr").filter({ hasText: "portal.example.com" }).click();
+  await functionalPage.getByText("Observation Provenance", { exact: true }).waitFor();
+  await functionalPage.getByText("fixture-ct", { exact: true }).waitFor();
+  await functionalPage.getByText("MockSubfinder", { exact: true }).waitFor();
+  await functionalPage.getByText("Collected At", { exact: true }).waitFor();
   await searchInput.fill("no-such-asset");
   await functionalPage.getByText(/No assets match "no-such-asset"/).waitFor();
 

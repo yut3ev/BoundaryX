@@ -68,7 +68,7 @@ class Asset(BaseModel):
 class AssetObservation(BaseModel):
     id: str = Field(default_factory=new_id)
     asset_id: str
-    source_type: str = "tool"  # manual, tool, import
+    source_type: str = "tool"  # manual, tool, import, osint
     source_name: str
     tool_version: Optional[str] = None
     job_id: Optional[str] = None

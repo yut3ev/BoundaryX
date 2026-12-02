@@ -21,6 +21,13 @@
 - [x] Add focused UI smoke coverage and user documentation; `cd apps/desktop && npm run build` passed and `PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" node scripts/ui-smoke.mjs` passed (11 pages, desktop/mobile, including OpenAPI security alternatives, ID parameters, HAR path-template comparison, and secret redaction).
 - [ ] IN_PROGRESS: Continue with the next discrete offline feature; Scope Proof, attack graph integration, passive HAR secret/error analysis, dependency/CVE intelligence, SAST/secrets/container scanning, and evidence replay remain unimplemented or partial.
 
+### OSINT provenance (2026-12-02)
+- [x] Show persisted observation source/collection time in the asset details UI; classify passive-provider observations as OSINT and preserve collector/provider provenance.
+- [x] Keep every parsed result behind the backend Scope Guard; fixture tests prove out-of-scope results are not persisted and verify program-bound IPC reads and UI rendering.
+- [x] Document timestamp semantics, the user's requested provider catalog, and integration limits. No live provider or target queries and no personal-data collection were part of this increment.
+- [ ] TODO: Evaluate and implement the requested provider catalog: BuiltWith, Wappalyzer, Wayback Machine, crt.sh, DNSdumpster, SecurityTrails, Shodan, Censys, URLScan, ViewDNS, Netcraft, SpyOnWeb, Web-Check, Subfinder, and HTTPx; document API availability, terms, quotas, and evidence provenance per source.
+- [ ] TODO: Separate passive/provider-index lookups from operations that may contact or disclose a target (URLScan submissions, mixed Web-Check/ViewDNS modules, and HTTPx). Require explicit scope/consent checks, preserve secrets from third-party submissions, and enforce egress before any active operation.
+
 ## Stage 0 — Repository discovery
 - [x] Inspect current files and `git status`. (Found existing PySide6 engine and build-kit documentation/spec files).
 - [x] Read `AGENT_RULES.md` and all relevant specs (`docs/PRODUCT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/INTEGRATIONS.md`, `docs/GEMINI_ANALYST.md`, `docs/THREAT_MODEL.md`, `docs/UI_UX.md`, `docs/TEST_PLAN.md`, `docs/LINUX_AND_RELEASE.md`, `docs/OFFICIAL_REFERENCES.md`, `docs/GITHUB_PROJECT.md`).
