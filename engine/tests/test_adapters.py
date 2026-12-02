@@ -69,9 +69,10 @@ def test_tool_registry_manifest_loading():
     assert subfinder_status["active_execution_allowed"] is True
 
     katana_status = registry.get_tool_status("katana")
-    assert katana_status["execution_supported"] is False
-    if katana_status["status"] == "installed":
-        assert "dedicated execution adapter" in katana_status["health_message"]
+    assert katana_status["execution_supported"] is True
+    assert katana_status["active_execution_allowed"] is False
+    assert katana_status["requires_external_egress_control"] is True
+    assert katana_status["execution_blocked_reason"]
 
 
 
