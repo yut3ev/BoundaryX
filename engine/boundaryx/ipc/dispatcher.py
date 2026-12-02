@@ -6,6 +6,7 @@ from typing import Any, Callable, Dict, List, Optional
 from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
 from boundaryx.domain.models import Job, JobEvent, Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
+from boundaryx.jobs.orchestrator import JobOrchestrator
 from boundaryx.scope.guard import ScopeGuard
 from boundaryx.storage.database import Database
 from boundaryx.storage.repositories import (
@@ -63,6 +64,7 @@ class CommandDispatcher:
             "assets.list": self._cmd_assets_list,
             "jobs.list": self._cmd_jobs_list,
             "jobs.preflight": self._cmd_jobs_preflight,
+            "jobs.run": self._cmd_jobs_run,
             "database.backup": self._cmd_database_backup,
             "jobs.get": self._cmd_jobs_get,
             "jobs.list_events": self._cmd_jobs_list_events,
@@ -305,6 +307,53 @@ class CommandDispatcher:
             raise IPCError("INTERNAL_ERROR", "Preflight job was not persisted")
         return completed.model_dump()
 
+    def _cmd_jobs_run(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Execute a registered tool via the scope-aware engine orchestrator."""
+        program_id = payload.get("program_id")
+        tool_id = payload.get("tool_id")
+        raw_targets = payload.get("targets")
+        config = payload.get("config", {})
+        if not isinstance(program_id, str) or not program_id.strip() or self.program_repo.get(program_id) is None:
+            raise IPCError("NOT_FOUND", "A valid program_id is required")
+        if not isinstance(tool_id, str) or not tool_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "tool_id is required")
+        if not isinstance(raw_targets, list) or not 1 <= len(raw_targets) <= 50:
+            raise IPCError("INVALID_ARGUMENTS", "targets must contain between 1 and 50 entries")
+        if not isinstance(config, dict):
+            raise IPCError("INVALID_ARGUMENTS", "config must be an object")
+        targets = []
+        for target in raw_targets:
+            if not isinstance(target, str) or not target.strip() or len(target) > 2048 or any(ord(ch) < 32 for ch in target):
+                raise IPCError("INVALID_ARGUMENTS", "Invalid target value")
+            if target.strip() not in targets:
+                targets.append(target.strip())
+        from boundaryx.adapters.registry import ToolRegistry
+        manifest = Path(__file__).resolve().parents[3] / "config" / "tool-manifest.yaml"
+        if not manifest.exists():
+            manifest = Path(__file__).resolve().parents[2] / "config" / "tool-manifest.yaml"
+        registry = ToolRegistry(manifest)
+        adapter = registry.adapters.get(tool_id)
+        if adapter is None:
+            raise IPCError("NOT_FOUND", "Tool is not registered")
+        if not adapter.detect():
+            raise IPCError("TOOL_NOT_INSTALLED", "Tool executable is not installed")
+        job_types = {"subfinder": JobType.SUBDOMAIN_DISCOVERY, "dnsx": JobType.DNS_RESOLUTION,
+                     "httpx": JobType.WEB_PROBING, "katana": JobType.CRAWL,
+                     "nuclei": JobType.TEMPLATE_SCAN, "ffuf": JobType.FUZZING}
+        if tool_id not in job_types:
+            raise IPCError("UNSUPPORTED_TOOL", "No job type is mapped for this tool")
+        rules = self.scope_repo.list_by_program(program_id)
+        job = Job(program_id=program_id, job_type=job_types[tool_id], status=JobStatus.QUEUED,
+                  config_json=dict(config), scope_snapshot_json={"rules": [rule.model_dump() for rule in rules]})
+        self.job_repo.create(job)
+        orchestrator = JobOrchestrator(self.job_repo, self.scope_repo, self.asset_repo, event_sink=self.event_sink)
+        status = orchestrator.run_adapter_job_sync(job, adapter, targets)
+        completed = self.job_repo.get(job.id)
+        if completed is None:
+            raise IPCError("INTERNAL_ERROR", "Job result was not persisted")
+        result = completed.model_dump()
+        result["execution_status"] = status.value
+        return result
     def _cmd_jobs_get(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         jid = payload.get("job_id")
         if not jid:
