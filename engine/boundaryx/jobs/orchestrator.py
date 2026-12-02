@@ -207,6 +207,7 @@ class JobOrchestrator:
                 parsed = adapter.parse_output(stdout, stderr)
                 discovered_count = 0
                 candidate_count = 0
+                scope_rejected_count = 0
 
                 for item in parsed:
                     val = item.get("value")
@@ -214,6 +215,16 @@ class JobOrchestrator:
                         continue
                     # Re-verify discovered asset with scope guard
                     dec = guard.evaluate(val)
+                    if not dec.is_in_scope:
+                        scope_rejected_count += 1
+                        self._emit_event(
+                            job.id,
+                            "warning",
+                            "OUTPUT_SCOPE_DENIAL",
+                            "A tool output was rejected by the scope guard and was not persisted as an asset",
+                            {"canonical_host": dec.canonical_host, "denial_reason": dec.denial_reason or "out_of_scope"},
+                        )
+                        continue
                     asset_type_str = item.get("asset_type", "subdomain")
                     try:
                         atype = AssetType(asset_type_str)
@@ -249,10 +260,16 @@ class JobOrchestrator:
                             confidence = Confidence(str(item.get("confidence", "medium")).lower())
                         except ValueError:
                             confidence = Confidence.MEDIUM
+                        title = str(item.get("title") or item.get("template_id") or "Scanner match requires review")
+                        existing = self.finding_repo.find_scanner_candidate(job.program_id, asset.id, title)
+                        if existing is not None:
+                            if tool_evidence is not None:
+                                self.finding_repo.link_evidence(existing.id, tool_evidence.id)
+                            continue
                         candidate = Finding(
                             program_id=job.program_id,
                             asset_id=asset.id,
-                            title=str(item.get("title") or item.get("template_id") or "Scanner match requires review"),
+                            title=title,
                             category="scanner_candidate",
                             severity=severity,
                             confidence=confidence,
@@ -272,6 +289,7 @@ class JobOrchestrator:
                     "targets_checked": len(in_scope_targets),
                     "discovered_count": discovered_count,
                     "candidate_findings": candidate_count,
+                    "scope_rejected_count": scope_rejected_count,
                     "exit_code": code,
                 }
                 status = JobStatus.COMPLETED if code == 0 else JobStatus.PARTIAL

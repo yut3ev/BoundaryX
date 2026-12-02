@@ -31,6 +31,8 @@
 - [x] DONE: Persist adapter and target snapshots and add `jobs.resume` plus a Resume action for queued/interrupted jobs.
 - [x] DONE: Expose explicit Asset Discovery, Endpoint Discovery, Content Discovery, and Vulnerability Checks stage selection with bounded adapter configuration.
 - [x] DONE: Persist scanner candidate findings with provenance metadata and confidence without auto-verifying them. Covered by `test_scanner_match_is_persisted_as_unverified_candidate`.
+- [x] DONE: Re-validate every parsed tool output before persistence; out-of-scope assets and candidate findings are rejected and recorded as redacted scope-denial events.
+- [x] DONE: De-duplicate repeated scanner candidates by program, asset, category, and title while linking new Evidence to the existing finding.
 - [x] DONE: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review. Covered by the orchestrator evidence integration test.
 - [ ] TODO: Replace the current egress placeholder with a verifiable OS-level enforcement backend; active tools remain fail-closed until it passes self-check.
 - [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.

@@ -429,6 +429,17 @@ class FindingRepository:
         d["evidence_ids"] = [r[0] for r in cur.fetchall()]
         return Finding(**d)
 
+    def find_scanner_candidate(self, program_id: str, asset_id: str, title: str) -> Optional[Finding]:
+        cur = self.db.conn.cursor()
+        cur.execute(
+            """SELECT id FROM findings
+            WHERE program_id = ? AND asset_id = ? AND category = 'scanner_candidate' AND title = ?
+            ORDER BY created_at DESC LIMIT 1;""",
+            (program_id, asset_id, title),
+        )
+        row = cur.fetchone()
+        return self.get(row[0]) if row else None
+
     def list_by_program(self, program_id: str) -> List[Finding]:
         cur = self.db.conn.cursor()
         cur.execute("SELECT * FROM findings WHERE program_id = ? ORDER BY created_at DESC;", (program_id,))

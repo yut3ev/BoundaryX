@@ -209,6 +209,14 @@ def test_scanner_match_is_persisted_as_unverified_candidate():
                 "title": "Demo match",
                 "severity": "medium",
                 "confidence": "medium",
+            }, {
+                "asset_type": "url",
+                "value": "https://outside.example.net/admin",
+                "finding_candidate": True,
+                "template_id": "out-of-scope-check",
+                "title": "Must not persist",
+                "severity": "high",
+                "confidence": "high",
             }]
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -228,6 +236,8 @@ def test_scanner_match_is_persisted_as_unverified_candidate():
                 job, MockScanner(), ["example.com"]
             )
             assert status == JobStatus.COMPLETED
+            assert job_repo.get(job.id).summary_json["scope_rejected_count"] == 1
+            assert len(asset_repo.list_by_program(program_id)) == 1
             findings = finding_repo.list_by_program(program_id)
             assert len(findings) == 1
             assert findings[0].status == FindingStatus.NEEDS_REVIEW
@@ -251,5 +261,11 @@ def test_scanner_match_is_persisted_as_unverified_candidate():
             assert "super-secret-value" not in redacted_text
             assert "SECRET=leak" not in redacted.title
             assert redacted.content_sha256 == hashlib.sha256(redacted_text.encode("utf-8")).hexdigest()
+
+            second_status = JobOrchestrator(job_repo, scope_repo, asset_repo, finding_repo=finding_repo, evidence_repo=evidence_repo).run_adapter_job_sync(
+                job, MockScanner(), ["example.com"]
+            )
+            assert second_status == JobStatus.COMPLETED
+            assert len(finding_repo.list_by_program(program_id)) == 1
         finally:
             db.close()
