@@ -54,8 +54,8 @@ class FfufAdapter(ToolAdapter):
         binary = self.get_binary_path()
         if not binary:
             raise RuntimeError("ffuf executable not found")
-        if not targets or len(targets) > 10:
-            raise ValueError("ffuf requires 1-10 prevalidated in-scope base URLs")
+        if len(targets) != 1:
+            raise ValueError("ffuf accepts exactly one prevalidated in-scope base URL per job")
         argv = [binary, "-s", "-noninteractive", "-of", "json", "-o", "-",
                 "-w", str(Path(config["wordlist_path"]).expanduser().resolve()),
                 "-rate", str(config.get("rate_limit", 1)), "-t", "2", "-timeout", "5",
