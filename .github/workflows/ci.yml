@@ -67,7 +67,10 @@ jobs:
 
   desktop-rust-integration:
     name: Tauri Desktop Rust & Sidecar IPC Integration
-    runs-on: ubuntu-latest
+    # Tauri v2's current GTK3 bindings require the distro package set that is
+    # present on Ubuntu 22.04; keep this job deterministic instead of following
+    # an unpinned runner image that can remove gdk-3.0.pc.
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

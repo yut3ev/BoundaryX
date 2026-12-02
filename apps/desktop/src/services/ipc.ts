@@ -152,6 +152,12 @@ class IPCClient {
       return items.filter((item: any) => item.program_id === payload.program_id) as unknown as T;
     }
 
+    if (command === "planner.plan") {
+      // Browser preview has no authoritative engine scope or planner state.
+      // Return an empty plan rather than inventing recommendations or raising a page error.
+      return [] as unknown as T;
+    }
+
     if (command === "jobs.list_events") {
       // Event fixtures are opt-in browser-preview data, separate from the jobs collection.
       const events = JSON.parse(localStorage.getItem("boundaryx_mock_job_events") || "[]");
