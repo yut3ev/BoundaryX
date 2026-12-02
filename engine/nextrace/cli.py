@@ -21,6 +21,7 @@ from nextrace.storage.repositories import (
     ScopeRuleRepository,
     SettingsRepository,
 )
+from nextrace.web import LocalWebServer
 
 logger = logging.getLogger("nextrace.engine")
 
@@ -97,6 +98,9 @@ def run_ipc_loop(dispatcher: CommandDispatcher) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="NEXTRACE Security Engine Sidecar & CLI")
     parser.add_argument("--ipc", action="store_true", help="Start engine in IPC sidecar mode (stdin/stdout)")
+    parser.add_argument("--web", action="store_true", help="Start Local Web Mode on loopback with the real engine")
+    parser.add_argument("--web-root", type=str, default=None, help="Built frontend directory for --web")
+    parser.add_argument("--port", type=int, default=1420, help="Local Web Mode port (127.0.0.1 only)")
     parser.add_argument("--data-dir", type=str, default=None, help="Custom application data directory")
     parser.add_argument("--migrate", action="store_true", help="Run database migrations and exit")
     parser.add_argument("--ping", action="store_true", help="Quick self-check and exit")
@@ -163,10 +167,41 @@ def main() -> None:
         evidence_repo=evidence_repo,
     )
 
-    if args.ipc:
+    if args.web:
+        web_root = Path(args.web_root) if args.web_root else _default_web_root()
+        web_server = LocalWebServer(dispatcher, web_root=web_root, port=args.port)
+        dispatcher.event_sink = web_server.emit_event
+        dispatcher._orchestrator.event_sink = web_server.emit_event
+        try:
+            web_server.serve_forever()
+        except KeyboardInterrupt:
+            logger.info("Local Web Mode stopped by user")
+            web_server.shutdown()
+    elif args.ipc:
         run_ipc_loop(dispatcher)
     else:
         print("NEXTRACE Engine v0.1.1 ready. Use --ipc for sidecar mode or --help for options.")
+
+
+def _default_web_root() -> Path:
+    configured = os.environ.get("NEXTRACE_WEB_ROOT")
+    if configured:
+        return Path(configured)
+    candidates = [
+        Path.cwd() / "apps" / "desktop" / "dist",
+        Path(__file__).resolve().parents[2] / "apps" / "desktop" / "dist",
+    ]
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return candidates[0]
+
+
+def web_main() -> None:
+    """Console entry point for `nextrace-web`."""
+    if "--web" not in sys.argv:
+        sys.argv.append("--web")
+    main()
 
 
 if __name__ == "__main__":

@@ -40,6 +40,7 @@ dev = [
 
 [project.scripts]
 nextrace-engine = "nextrace.cli:main"
+nextrace-web = "nextrace.cli:web_main"
 
 [tool.setuptools.packages.find]
 where = ["."]

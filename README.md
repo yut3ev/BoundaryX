@@ -35,7 +35,17 @@ NEXTRACE keeps an authorized assessment in one local workspace. It is designed f
 - Node.js 20+ and npm
 - Rust and Tauri system dependencies only if you need a native desktop build
 
-### Run the frontend preview
+### Run the local full application
+
+This is the recommended way to run NEXTRACE from a checkout. It builds the React frontend, starts the real Python engine, and serves both on loopback:
+
+```bash
+./scripts/run-local-web.sh
+```
+
+Open the printed address, normally `http://127.0.0.1:1420/`. The browser talks to the same allowlisted engine dispatcher used by the desktop app; data stays in the local NEXTRACE data directory. The server binds to `127.0.0.1` only and stops with `Ctrl+C`.
+
+### Run only the frontend preview
 
 ```bash
 cd apps/desktop
@@ -43,7 +53,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. This starts the UI preview. It does not create a native installer.
+Open the local URL printed by Vite. This is a UI-only preview with browser-local demo storage; it does not start the real engine.
 
 ### Prepare and test the engine
 

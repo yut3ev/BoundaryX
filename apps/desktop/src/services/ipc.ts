@@ -113,6 +113,15 @@ class IPCClient {
     return typeof window !== "undefined" && (window as any).__TAURI_INTERNALS__ !== undefined;
   }
 
+  private isLocalWebMode(): boolean {
+    return typeof window !== "undefined" && window.location.protocol.startsWith("http") && this.localWebToken() !== "";
+  }
+
+  private localWebToken(): string {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("token") || "";
+  }
+
   async sendCommand<T>(command: string, payload: Record<string, any> = {}): Promise<T> {
     const requestId = `req-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     
@@ -121,11 +130,38 @@ class IPCClient {
       return await invoke<T>("ipc_command", { requestId, command, payload });
     }
 
+    if (this.isLocalWebMode()) {
+      const response = await fetch("/api/ipc", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-NEXTRACE-Token": this.localWebToken(),
+        },
+        body: JSON.stringify({ protocol_version: "1.0", request_id: requestId, command, payload }),
+      });
+      const envelope = await response.json() as { success?: boolean; data?: T; error?: { message?: string } };
+      if (!response.ok || !envelope.success) {
+        throw new Error(envelope.error?.message || `Local engine request failed (${response.status})`);
+      }
+      return envelope.data as T;
+    }
+
     // Fallback: Local storage & memory simulation for development/testing
     return this.mockDispatcher<T>(command, payload);
   }
 
   async subscribeToJobEvents(handler: (event: JobLiveEvent) => void): Promise<() => void> {
+    if (this.isLocalWebMode()) {
+      const source = new EventSource(`/api/events?token=${encodeURIComponent(this.localWebToken())}`);
+      source.addEventListener("job", (event) => {
+        try {
+          handler(JSON.parse((event as MessageEvent).data) as JobLiveEvent);
+        } catch {
+          // Ignore malformed event frames; command responses remain authoritative.
+        }
+      });
+      return () => source.close();
+    }
     if (!this.isTauriAvailable()) return () => undefined;
     const { listen } = await import("@tauri-apps/api/event");
     const unlisten = await listen<JobLiveEvent>("nextrace://job-event", (event) => handler(event.payload));
