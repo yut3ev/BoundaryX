@@ -1,4 +1,13 @@
-# NEXTRACE
+<div align="center">
+  <img src="apps/desktop/public/nextrace-mark.svg" alt="NEXTRACE mark" width="92" />
+  <h1>NEXTRACE</h1>
+  <p><strong>Authorized security research, with scope and evidence built in.</strong></p>
+  <p>Local desktop workbench · React + Tauri · Python engine · Audit-ready outputs</p>
+</div>
+
+<p align="center">
+  <img src="docs/assets/nextrace-readme.gif" alt="Animated NEXTRACE workflow: define, discover, verify, report" width="100%" />
+</p>
 
 [![CI](https://github.com/yut3ev/NEXTRACE/actions/workflows/ci.yml/badge.svg)](https://github.com/yut3ev/NEXTRACE/actions/workflows/ci.yml)
 [![Release](https://github.com/yut3ev/NEXTRACE/actions/workflows/release.yml/badge.svg)](https://github.com/yut3ev/NEXTRACE/actions/workflows/release.yml)
@@ -216,6 +225,22 @@ cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 - [Test results](docs/TEST_RESULTS.md)
 - [Animated technical workflows](docs/ANIMATED_WORKFLOWS.md)
 - [Repository audit](docs/REPOSITORY_AUDIT.md)
+
+## Visual system tour
+
+The visual language of NEXTRACE follows the product workflow rather than decorating it: **define authorization → discover within bounds → verify with evidence → report for review**.
+
+<div align="center">
+  <img src="docs/assets/nextrace-readme.gif" alt="NEXTRACE animated workflow" width="100%" />
+</div>
+
+<p align="center">
+  <img src="docs/assets/animated/architecture-flow.svg" alt="NEXTRACE architecture flow animation" width="31%" />
+  <img src="docs/assets/animated/scope-enforcement.svg" alt="NEXTRACE scope enforcement animation" width="31%" />
+  <img src="docs/assets/animated/evidence-lifecycle.svg" alt="NEXTRACE evidence lifecycle animation" width="31%" />
+</p>
+
+The GIF is intentionally a documentation visual, not a fabricated application screenshot. The SVG set contains the detailed animated architecture, security boundaries, evidence flow, and reporting paths; see the [animated workflow index](docs/ANIMATED_WORKFLOWS.md) for the full catalog and static fallbacks.
 
 ## Roadmap and limitations
 
