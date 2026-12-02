@@ -10,6 +10,7 @@ import { TrafficPage } from "./pages/TrafficPage";
 import { TestPlannerPage } from "./pages/TestPlannerPage";
 import { FindingsPage } from "./pages/FindingsPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { CoverageReconPage } from "./pages/CoverageReconPage";
 import { ToolchainPage } from "./pages/ToolchainPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { Program, Asset, Finding, Job, ipc } from "./services/ipc";
@@ -151,6 +152,9 @@ export const App: React.FC = () => {
             findings={findings}
             assets={assets}
           />
+        )}
+        {currentTab === "coverage" && (
+          <CoverageReconPage program={activeProgram} findings={findings} />
         )}
         {currentTab === "toolchain" && (
           <ToolchainPage />

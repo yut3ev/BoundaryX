@@ -127,6 +127,18 @@ For the separate root Python package, use the same pattern from the repository r
 
 The safest first walkthrough is [the Arabic quick start](docs/QUICKSTART_AR.md) or the [user guide](docs/user_guide.md).
 
+## Standards, Coverage & Headless Recon
+
+The **Standards & Recon** workbench provides a persistent, evidence-linked starter checklist for OWASP WSTG 4.2 and ASVS 5.0.0, with separate `untested`, `tested-but-uncovered`, and evidence-backed `covered` states. Finding reports include cautious CWE and OWASP Top 10 mappings; ATT&CK is left unmapped unless adversary behavior is evidenced. Offline AWS/Azure/GCP name candidates are explicitly unverified, and local JS/URL text can be used to build a bounded custom wordlist without fetching URLs. A JSON-output CLI supports local programs/assets/findings/coverage queries plus scoped cloud candidates and local-file wordlists:
+
+```bash
+nextrace-cli coverage --program-id PROGRAM_ID --db /path/to/nextrace.db
+nextrace-cli cloud-candidates --program-id PROGRAM_ID --domain example.org --db /path/to/nextrace.db
+nextrace-cli wordlist --program-id PROGRAM_ID --domain example.org --files ./app.js ./urls.txt --db /path/to/nextrace.db
+```
+
+The standards catalog is curated (10 controls), not the complete OWASP standards. Cloud output is pattern-based and does not establish that a resource exists. See [standards, coverage, recon, and CLI details](docs/STANDARDS_AND_RECON.md) for boundaries and full usage.
+
 ## Important boundaries
 
 - Use NEXTRACE only on systems and programs you are explicitly authorized to assess.

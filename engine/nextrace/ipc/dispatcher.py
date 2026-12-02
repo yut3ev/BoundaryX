@@ -11,6 +11,8 @@ from nextrace.jobs.orchestrator import JobOrchestrator
 from nextrace.planning.test_planner import TestPlanner, planned_test_to_dict
 from nextrace.scope.guard import ScopeGuard
 from nextrace.storage.database import Database
+from nextrace.standards.repository import StandardsChecklistRepository, StandardsValidationError
+from nextrace.findings.taxonomy import finding_taxonomy
 from nextrace.storage.repositories import (
     AssetRepository,
     AuditRepository,
@@ -89,6 +91,13 @@ class CommandDispatcher:
             "findings.list": self._cmd_findings_list,
             "findings.get": self._cmd_findings_get,
             "findings.update_status": self._cmd_findings_update_status,
+            "evidence.list": self._cmd_evidence_list,
+            "standards.list": self._cmd_standards_list,
+            "standards.set_status": self._cmd_standards_set_status,
+            "standards.link_finding": self._cmd_standards_link_finding,
+            "standards.link_evidence": self._cmd_standards_link_evidence,
+            "cloud.candidates": self._cmd_cloud_candidates,
+            "wordlists.generate": self._cmd_wordlists_generate,
             "settings.get": self._cmd_settings_get,
             "settings.set": self._cmd_settings_set,
             "settings.list": self._cmd_settings_list,
@@ -487,7 +496,114 @@ class CommandDispatcher:
         if not pid:
             raise IPCError("INVALID_ARGUMENTS", "program_id is required")
         findings = self.finding_repo.list_by_program(pid)
-        return [f.model_dump() for f in findings]
+        return [{**f.model_dump(), "taxonomy": finding_taxonomy(f)} for f in findings]
+
+    def _cmd_evidence_list(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        pid = payload.get("program_id")
+        if not isinstance(pid, str) or not pid.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if self.database is None:
+            raise IPCError("UNAVAILABLE", "Evidence listing is not configured")
+        if self.program_repo.get(pid) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        cur = self.database.conn.cursor()
+        cur.execute(
+            "SELECT id, title, evidence_type, created_at FROM evidence WHERE program_id=? ORDER BY created_at DESC LIMIT 500",
+            (pid,),
+        )
+        return [dict(row) for row in cur.fetchall()]
+
+    def _standards_repo(self) -> StandardsChecklistRepository:
+        if self.database is None:
+            raise IPCError("UNAVAILABLE", "Standards checklist storage is not configured")
+        return StandardsChecklistRepository(self.database)
+
+    def _cmd_standards_list(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        pid = payload.get("program_id")
+        if not isinstance(pid, str) or not pid.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if self.program_repo.get(pid) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        repo = self._standards_repo()
+        try:
+            repo.ensure_program_catalog(pid)
+            return {"items": repo.list_by_program(pid), "summary": repo.coverage_summary(pid)}
+        except StandardsValidationError as error:
+            raise IPCError("INVALID_ARGUMENTS", str(error)) from error
+
+    def _cmd_standards_set_status(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        pid, item_id, status = payload.get("program_id"), payload.get("item_id"), payload.get("status")
+        note = payload.get("note", "")
+        if not all(isinstance(value, str) and value.strip() for value in (pid, item_id, status)):
+            raise IPCError("INVALID_ARGUMENTS", "program_id, item_id, and status are required")
+        if not isinstance(note, str) or len(note) > 2000:
+            raise IPCError("INVALID_ARGUMENTS", "note must be text no longer than 2000 characters")
+        try:
+            repo = self._standards_repo()
+            repo.set_status(pid, item_id, status, note)
+            item = repo.get_item(pid, item_id)
+        except StandardsValidationError as error:
+            raise IPCError("INVALID_ARGUMENTS", str(error)) from error
+        return item or {}
+
+    def _cmd_standards_link_finding(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        pid, item_id, finding_id = payload.get("program_id"), payload.get("item_id"), payload.get("finding_id")
+        if not all(isinstance(value, str) and value.strip() for value in (pid, item_id, finding_id)):
+            raise IPCError("INVALID_ARGUMENTS", "program_id, item_id, and finding_id are required")
+        try:
+            repo = self._standards_repo()
+            repo.link_finding(pid, item_id, finding_id)
+            return repo.get_item(pid, item_id) or {}
+        except StandardsValidationError as error:
+            raise IPCError("INVALID_ARGUMENTS", str(error)) from error
+
+    def _cmd_standards_link_evidence(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        pid, item_id, evidence_id = payload.get("program_id"), payload.get("item_id"), payload.get("evidence_id")
+        if not all(isinstance(value, str) and value.strip() for value in (pid, item_id, evidence_id)):
+            raise IPCError("INVALID_ARGUMENTS", "program_id, item_id, and evidence_id are required")
+        try:
+            repo = self._standards_repo()
+            repo.link_evidence(pid, item_id, evidence_id)
+            return repo.get_item(pid, item_id) or {}
+        except StandardsValidationError as error:
+            raise IPCError("INVALID_ARGUMENTS", str(error)) from error
+
+    def _require_scoped_domain(self, program_id: Any, domain: Any) -> ScopeGuard:
+        if not isinstance(program_id, str) or not program_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if self.program_repo.get(program_id) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        if not isinstance(domain, str) or not domain or len(domain) > 253:
+            raise IPCError("INVALID_ARGUMENTS", "A domain is required")
+        guard = ScopeGuard(self.scope_repo.list_by_program(program_id))
+        decision = guard.evaluate(domain)
+        if not decision.is_in_scope:
+            raise IPCError("SCOPE_DENIED", "Domain is not allowed by this program's current scope")
+        return guard
+
+    def _cmd_cloud_candidates(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        guard = self._require_scoped_domain(payload.get("program_id"), payload.get("domain"))
+        from nextrace.cloud.candidates import suggest_cloud_candidates
+        try:
+            return suggest_cloud_candidates(payload["domain"], guard)
+        except ValueError as error:
+            raise IPCError("SCOPE_DENIED", str(error)) from error
+
+    def _cmd_wordlists_generate(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        guard = self._require_scoped_domain(payload.get("program_id"), payload.get("domain"))
+        domain = payload["domain"]
+        decision = guard.evaluate(domain)
+        if not decision.is_in_scope or decision.canonical_host != domain:
+            raise IPCError("SCOPE_DENIED", "Domain must be canonical and explicitly in program scope")
+        files = payload.get("files")
+        if not isinstance(files, list) or len(files) > 20:
+            raise IPCError("INVALID_ARGUMENTS", "files must be an array containing at most 20 selected files")
+        from nextrace.wordlists.local_generator import WordlistInputError, generate_wordlist_from_texts
+        try:
+            words = generate_wordlist_from_texts(files, scope=domain)
+        except WordlistInputError as error:
+            raise IPCError("INVALID_ARGUMENTS", str(error)) from error
+        return {"count": len(words), "words": words, "source": "user-selected local files", "network_used": False}
 
     def _cmd_findings_get(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         fid = payload.get("finding_id")

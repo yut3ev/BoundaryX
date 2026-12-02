@@ -87,3 +87,29 @@
 - [ ] UI smoke could not run: its `playwright` package is not installed in `apps/desktop` (`ERR_MODULE_NOT_FOUND`).
 - [ ] Python suites could not run: `pytest` is not installed in the sandbox Python environment. No test dependencies were installed as part of this visual-only task.
 - [x] `git diff --check` passed; visual smoke performed by opening Vite in headless Chromium and capturing the real dashboard.
+
+## Stage 6 — Standards, coverage, recon and automation (2026-12-02)
+- [x] Implement persistent curated OWASP WSTG 4.2 / ASVS 5.0.0 controls, per-item tested status, and program-bound finding/evidence links; coverage counts only linked evidence/findings.
+- [x] Add conservative CWE / OWASP Top 10 mappings to triage and report serialization; do not infer ATT&CK from vulnerability labels alone.
+- [x] Add a live coverage map with `untested`, `tested-but-uncovered`, and evidence-backed `covered` states.
+- [x] Add scope-gated offline AWS/Azure/GCP storage/function/registry name candidates; no DNS, HTTP, or cloud API checks, all results unverified.
+- [x] Add bounded local wordlist generation from user-selected JS/URL text content; no network fetching.
+- [x] Add read-only JSON CLI commands for programs/assets/findings/coverage, scoped cloud candidates, and local-file wordlists.
+- [x] Add `docs/STANDARDS_AND_RECON.md`, update README and CHANGELOG with limitations, and add integration/CLI tests.
+- [ ] Full pytest/Ruff verification remains unavailable in this sandbox; see actual outcomes below before treating the test suite as passed.
+
+### Standards backend implementation
+- [x] Inspect `AGENT_RULES.md`, SQLite migrations/repositories, IPC conventions, and working tree; keep UI, dispatcher, and reports untouched.
+- [x] Add curated OWASP WSTG/ASVS catalog, persistent checklist/link migration and project-bound reference validation with evidence-derived coverage.
+- [x] Add `engine/tests/test_standards_coverage.py`; dependency-free compile/migration/link/coverage smoke passed. Pytest and Ruff unavailable (`No module named pytest`; no `ruff` executable), so unit suite could not run. IPC/UI/report wiring remains for integration owner.
+
+### Finding taxonomy classifier (2026-12-02)
+- [x] Added deterministic, report-time CWE / OWASP Top 10 rules using only category, title, and descriptive finding fields; unmatched cases remain empty and ATT&CK is deliberately not inferred from vulnerability-only records.
+- [x] Serialized computed taxonomy into Markdown, HTML, JSON, CSV, and SARIF report outputs; no storage migration, React UI, or IPC dispatcher changes.
+- [x] Added taxonomy to Findings IPC/UI, including mapping rationale/confidence and explicit explanation for empty ATT&CK mappings.
+- [x] Added program ownership and scope IPC integration tests for checklist links, cloud candidates, and wordlists; added CLI tests for scoped candidates/local inputs.
+- [x] Verification: `cd apps/desktop && npm run build` passed; `python3 -m compileall -q nextrace tests` passed; temporary-DB engine smoke passed for migrations 1/2, evidence-backed coverage, cross-program denial, scoped candidates, local-only wordlist and conservative taxonomy.
+- [ ] `python3 -m pytest ...` could not run: `pytest` is not installed (`No module named pytest`). `ruff` is also unavailable. No packages were installed.
+- [x] CLI command smoke passed for scoped candidates, local wordlist, denied out-of-scope, and rejected remote file URLs; the isolated CLI import used a minimal config stub because PyYAML is absent. Standard CLI/module import is therefore not environment-verified.
+- [x] Request-size review: IPC max message is 10 MiB; selected-file wordlist handler limits to 20 files and 512 KiB inline content; local generator enforces file/word bounds.
+- [x] Final `git diff --check` and desktop production build passed; feature work is being committed and pushed to `main` as this delivery step.

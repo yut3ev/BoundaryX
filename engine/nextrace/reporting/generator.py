@@ -5,6 +5,7 @@ import json
 from typing import Any, List
 
 from nextrace.domain.models import Asset, Evidence, Finding, Program, utc_now_iso
+from nextrace.findings.taxonomy import finding_taxonomy
 from nextrace.security.redaction import RedactionEngine
 
 
@@ -52,6 +53,8 @@ class ReportGenerator:
         md.append("| :--- | :--- | :--- | :--- | :--- |")
         for f in findings:
             md.append(f"| {f.title} | {f.category} | {f.severity.value.upper()} | {f.confidence.value} | {f.status.value} |")
+            taxonomy = finding_taxonomy(f)
+            md.append(f"\n**Taxonomy:** `{json.dumps(taxonomy, ensure_ascii=False)}`")
         md.append("\n")
 
         # Detailed Findings
@@ -94,11 +97,13 @@ class ReportGenerator:
         findings_rows = []
         for f in findings:
             badge_class = f"badge-{f.severity.value}"
+            taxonomy = json.dumps(finding_taxonomy(f), ensure_ascii=False)
             findings_rows.append(
                 f"<tr><td><strong>{esc(f.title)}</strong></td>"
                 f"<td>{esc(f.category)}</td>"
                 f"<td><span class='badge {badge_class}'>{esc(f.severity.value.upper())}</span></td>"
                 f"<td>{esc(f.confidence.value)}</td>"
+                f"<td><code>{esc(taxonomy)}</code></td>"
                 f"<td>{esc(f.status.value)}</td></tr>"
             )
 
@@ -160,7 +165,7 @@ th {{ background: #111827; }}
         <table>
             <thead>
                 <tr>
-                    <th>Title</th><th>Category</th><th>Severity</th><th>Confidence</th><th>Status</th>
+                    <th>Title</th><th>Category</th><th>Severity</th><th>Confidence</th><th>Taxonomy</th><th>Status</th>
                 </tr>
             </thead>
             <tbody>
@@ -188,7 +193,7 @@ th {{ background: #111827; }}
             },
             "program": program.model_dump(),
             "assets": [a.model_dump() for a in assets],
-            "findings": [f.model_dump() for f in findings],
+            "findings": [{**f.model_dump(), "taxonomy": finding_taxonomy(f)} for f in findings],
             "evidence": [e.model_dump() for e in evidence_items],
         }
         return json.dumps(report_data, indent=2)
@@ -196,7 +201,7 @@ th {{ background: #111827; }}
     def generate_csv(self, findings: List[Finding]) -> str:
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["ID", "Title", "Category", "Severity", "Confidence", "Status", "Impact", "Review Reason"])
+        writer.writerow(["ID", "Title", "Category", "Severity", "Confidence", "Status", "Impact", "Review Reason", "Taxonomy"])
         for f in findings:
             writer.writerow([
                 escape_csv_cell(f.id),
@@ -207,6 +212,7 @@ th {{ background: #111827; }}
                 escape_csv_cell(f.status.value),
                 escape_csv_cell(f.impact),
                 escape_csv_cell(f.review_reason),
+                escape_csv_cell(json.dumps(finding_taxonomy(f), ensure_ascii=False)),
             ])
         return output.getvalue()
 
@@ -237,6 +243,7 @@ th {{ background: #111827; }}
                     "nextrace_status": finding.status.value,
                     "nextrace_confidence": finding.confidence.value,
                     "evidence_ids": list(finding.evidence_ids),
+                    "taxonomy": finding_taxonomy(finding),
                 },
             }
             if finding.asset_id:

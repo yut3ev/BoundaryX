@@ -86,6 +86,38 @@ export interface Finding {
   reproduction_steps_md?: string;
   remediation_md?: string;
   evidence_ids: string[];
+  taxonomy?: FindingTaxonomy;
+}
+
+export interface FindingTaxonomy {
+  cwe: Array<{ id: string; title: string; url: string }>;
+  owasp_top_10: Array<{ id: string; title: string; url: string }>;
+  mitre_attack: Array<{ id: string; title: string; url: string }>;
+  rationale: string;
+  confidence: string;
+  references: string[];
+}
+
+export interface StandardsChecklistItem {
+  id: string;
+  program_id: string;
+  control_id: string;
+  standard: string;
+  version: string;
+  title: string;
+  url: string;
+  status: "untested" | "tested";
+  note: string;
+  evidence_ids: string[];
+  finding_ids: string[];
+  coverage: "untested" | "tested-but-uncovered" | "covered";
+}
+
+export interface EvidenceSummary {
+  id: string;
+  title: string;
+  evidence_type: string;
+  created_at: string;
 }
 
 export interface ToolStatus {

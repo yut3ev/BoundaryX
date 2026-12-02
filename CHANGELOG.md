@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rebranded the desktop UI and README with the supplied NexTrace wolf identity and `#FF3B30` accent palette.
 - Added a real dashboard preview and a wolf sprint / finish-line animation to the README.
 
+### Added
+- Added a persistent OWASP WSTG 4.2 / ASVS 5.0.0 curated checklist with program-bound finding/evidence links and evidence-backed coverage states.
+- Added conservative CWE and OWASP Top 10 finding mappings to the triage UI and exported reports; ATT&CK is not inferred from vulnerability labels alone.
+- Added an interactive coverage map, offline unverified AWS/Azure/GCP resource-name candidates, and bounded local wordlist generation from user-selected JS/URL text files.
+- Added JSON-output read-only CLI commands for local records, coverage, scoped cloud candidates, and local-file wordlists.
+
+### Security and scope notes
+- The OWASP catalog currently contains 10 curated starter controls, not the complete WSTG or ASVS.
+- Cloud candidate generation performs no network checks and does not prove resource existence; candidate records are unverified.
+- Wordlist generation never fetches URLs; it accepts bounded user-selected local content only. The CLI likewise requires canonical in-scope domains for cloud/wordlist commands.
+- The current classifier does not assign MITRE ATT&CK techniques or analyst-authored mappings; vulnerability names alone are insufficient behavioral evidence.
+
 ## [0.1.0-RC1] - 2026-10-16
 
 ### Hardening & Pre-Release Verification Pass

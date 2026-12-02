@@ -62,13 +62,14 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
                 <th>Category</th>
                 <th>Severity</th>
                 <th>Confidence</th>
+                <th>Taxonomy</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {findings.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
+                  <td colSpan={6} style={{ textAlign: "center", padding: "2.5rem", color: "var(--text-muted)" }}>
                     {searchQuery.trim() ? `No findings match "${searchQuery.trim()}". Clear the search to view all recorded findings.` : "No findings recorded for this program. Run test evaluations or import evidence to discover."}
                   </td>
                 </tr>
@@ -83,6 +84,11 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
                     <td><span className="badge badge-unrated">{f.category}</span></td>
                     <td><span className={`badge badge-${f.severity}`}>{f.severity}</span></td>
                     <td>{f.confidence}</td>
+                    <td><div className="finding-taxonomy-tags">
+                      {[...(f.taxonomy?.cwe || []), ...(f.taxonomy?.owasp_top_10 || [])].map((tag) => <a key={tag.id} href={tag.url} target="_blank" rel="noreferrer" title={tag.title}>{tag.id}</a>)}
+                      {f.taxonomy?.mitre_attack?.map((tag) => <a key={tag.id} href={tag.url} target="_blank" rel="noreferrer" title={tag.title}>ATT&amp;CK {tag.id}</a>)}
+                      {(!f.taxonomy || (!f.taxonomy.cwe.length && !f.taxonomy.owasp_top_10.length && !f.taxonomy.mitre_attack.length)) && <small>Unmapped</small>}
+                    </div></td>
                     <td>
                       <span
                         className={`badge ${
@@ -140,6 +146,12 @@ export const FindingsPage: React.FC<FindingsPageProps> = ({
                     ))
                   )}
                 </div>
+              </div>
+
+              <div>
+                <label className="form-label">Taxonomy mapping · {selectedFinding.taxonomy?.confidence || "none"} confidence</label>
+                <p style={{ color: "var(--text-secondary)", fontSize: "0.75rem" }}>{selectedFinding.taxonomy?.rationale || "No taxonomy result is available."}</p>
+                <p style={{ color: "var(--text-muted)", fontSize: "0.72rem", marginTop: 4 }}>The current classifier never auto-assigns MITRE ATT&amp;CK techniques. Any ATT&amp;CK mapping requires analyst-confirmed adversary-behavior evidence; vulnerability labels alone are insufficient.</p>
               </div>
 
               {/* Review Action */}
