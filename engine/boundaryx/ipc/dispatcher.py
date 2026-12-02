@@ -321,6 +321,15 @@ class CommandDispatcher:
             raise IPCError("INVALID_ARGUMENTS", "targets must contain between 1 and 50 entries")
         if not isinstance(config, dict):
             raise IPCError("INVALID_ARGUMENTS", "config must be an object")
+        stage = payload.get("stage")
+        stage_tools = {
+            "asset_discovery": {"subfinder", "dnsx"},
+            "endpoint_discovery": {"httpx", "katana"},
+            "content_discovery": {"ffuf"},
+            "vulnerability_checks": {"nuclei"},
+        }
+        if stage is not None and (not isinstance(stage, str) or stage not in stage_tools):
+            raise IPCError("INVALID_ARGUMENTS", "stage must be asset_discovery, endpoint_discovery, content_discovery, or vulnerability_checks")
         targets = []
         for target in raw_targets:
             if not isinstance(target, str) or not target.strip() or len(target) > 2048 or any(ord(ch) < 32 for ch in target):
@@ -342,11 +351,23 @@ class CommandDispatcher:
                      "nuclei": JobType.TEMPLATE_SCAN, "ffuf": JobType.FUZZING}
         if tool_id not in job_types:
             raise IPCError("UNSUPPORTED_TOOL", "No job type is mapped for this tool")
+        if stage is not None and tool_id not in stage_tools[stage]:
+            raise IPCError("INVALID_ARGUMENTS", f"Tool '{tool_id}' is not valid for stage '{stage}'")
+        config = dict(config)
+        config["recon_stage"] = stage or next(
+            name for name, tools in stage_tools.items() if tool_id in tools
+        )
         rules = self.scope_repo.list_by_program(program_id)
         job = Job(program_id=program_id, job_type=job_types[tool_id], status=JobStatus.QUEUED,
                   config_json=dict(config), scope_snapshot_json={"rules": [rule.model_dump() for rule in rules]})
         self.job_repo.create(job)
-        orchestrator = JobOrchestrator(self.job_repo, self.scope_repo, self.asset_repo, event_sink=self.event_sink)
+        orchestrator = JobOrchestrator(
+            self.job_repo,
+            self.scope_repo,
+            self.asset_repo,
+            finding_repo=self.finding_repo,
+            event_sink=self.event_sink,
+        )
         status = orchestrator.run_adapter_job_sync(job, adapter, targets)
         completed = self.job_repo.get(job.id)
         if completed is None:

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { XCircle } from "lucide-react";
-import { Job, JobEvent, Program } from "../services/ipc";
+import { Job, JobEvent, Program, ToolStatus } from "../services/ipc";
 import { ipc } from "../services/ipc";
 
 interface JobsPageProps {
@@ -18,12 +18,57 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
   const [preflightBusy, setPreflightBusy] = useState(false);
   const [preflightError, setPreflightError] = useState<string | null>(null);
   const [preflightNotice, setPreflightNotice] = useState<string | null>(null);
+  const [tools, setTools] = useState<ToolStatus[]>([]);
+  const [stage, setStage] = useState("asset_discovery");
+  const [toolId, setToolId] = useState("subfinder");
+  const [reconTargets, setReconTargets] = useState("");
+  const [reconConfig, setReconConfig] = useState("{}");
+  const [runBusy, setRunBusy] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runNotice, setRunNotice] = useState<string | null>(null);
 
   const selectedJobId = selectedJob?.id;
 
+  const stageTools: Record<string, string[]> = {
+    asset_discovery: ["subfinder", "dnsx"],
+    endpoint_discovery: ["httpx", "katana"],
+    content_discovery: ["ffuf"],
+    vulnerability_checks: ["nuclei"],
+  };
+
+  useEffect(() => {
+    ipc.sendCommand<ToolStatus[]>("tools.registry")
+      .then((result) => setTools(Array.isArray(result) ? result : []))
+      .catch(() => setTools([]));
+  }, []);
+
+  useEffect(() => {
+    if (!stageTools[stage].includes(toolId)) setToolId(stageTools[stage][0]);
+  }, [stage, toolId]);
+
+  const handleReconRun = async () => {
+    if (!program?.id || runBusy) return;
+    const targets = reconTargets.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+    if (!targets.length) { setRunError("Enter at least one target, one per line."); return; }
+    let config: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(reconConfig || "{}");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Adapter configuration must be a JSON object.");
+      config = parsed;
+    } catch (error) { setRunError(error instanceof Error ? error.message : "Invalid adapter JSON."); return; }
+    setRunBusy(true); setRunError(null); setRunNotice(null);
+    try {
+      const job = await ipc.sendCommand<Job>("jobs.run", { program_id: program.id, stage, tool_id: toolId, targets, config });
+      setSelectedJob(job);
+      setRunNotice(`Recon job ${job.status}: ${job.summary_json?.discovered_count ?? 0} observations, ${job.summary_json?.candidate_findings ?? 0} candidate findings. No finding is auto-verified.`);
+      onRefreshJobs();
+    } catch (error) { setRunError(error instanceof Error ? error.message : "Unable to run recon job."); }
+    finally { setRunBusy(false); }
+  };
+
   const handleScopePreflight = async () => {
     if (!program?.id || preflightBusy) return;
-    const targets = preflightTargets.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean);
+    const targets = preflightTargets.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
     if (targets.length === 0) {
       setPreflightError("Enter at least one target, one per line.");
       return;
@@ -92,9 +137,30 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
             Review persisted job history, execution summaries, and the event trail recorded by the engine.
           </p>
         </div>
-        <button className="btn btn-primary" disabled title="Job creation is not yet connected to the engine IPC.">
-          Recon execution unavailable
-        </button>
+        <span className="badge badge-in-scope">Engine connected</span>
+      </div>
+
+      <div className="card" style={{ marginBottom: "1.25rem" }}>
+        <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.5rem" }}>Run Recon Stage</h3>
+        <p style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>Each run is scope-checked in the engine. Active adapters stay blocked unless verified OS-level egress enforcement is available.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "0.75rem" }}>
+          <label className="form-label">Stage<select className="form-input" value={stage} onChange={(event) => setStage(event.target.value)}>
+            <option value="asset_discovery">Asset Discovery</option><option value="endpoint_discovery">Endpoint Discovery</option><option value="content_discovery">Content Discovery</option><option value="vulnerability_checks">Vulnerability Checks</option>
+          </select></label>
+          <label className="form-label">Adapter<select className="form-input" value={toolId} onChange={(event) => setToolId(event.target.value)}>
+            {stageTools[stage].map((id) => <option key={id} value={id}>{id}</option>)}
+          </select></label>
+        </div>
+        <textarea className="form-input" rows={4} placeholder={"example.com\napi.example.com"} value={reconTargets} onChange={(event) => setReconTargets(event.target.value)} disabled={!program || runBusy} aria-label="Recon targets" style={{ width: "100%", resize: "vertical", margin: "0.75rem 0" }} />
+        <label className="form-label">Adapter configuration (JSON)
+          <textarea className="form-input" rows={3} value={reconConfig} onChange={(event) => setReconConfig(event.target.value)} disabled={runBusy} aria-label="Adapter configuration" />
+        </label>
+        {tools.length > 0 && (() => { const tool = tools.find((item) => item.id === toolId); return tool ? <div className="notice notice-warning" style={{ marginTop: "0.75rem" }}>{tool.active_execution_allowed ? "Adapter allowed by current policy." : tool.execution_blocked_reason || "Execution is fail-closed until egress enforcement is verified."}</div> : null; })()}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
+          <button className="btn btn-primary" onClick={handleReconRun} disabled={!program || runBusy || preflightBusy || !reconTargets.trim()}>{runBusy ? "Running…" : "Run Recon Job"}</button>
+        </div>
+        {runError && <div className="notice notice-warning" role="alert" style={{ marginTop: "0.75rem" }}>{runError}</div>}
+        {runNotice && <div className="notice notice-info" role="status" style={{ marginTop: "0.75rem" }}>{runNotice}</div>}
       </div>
 
       <div className="card" style={{ marginBottom: "1.25rem" }}>
@@ -121,9 +187,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
         {preflightError && <div className="notice notice-warning" role="alert" style={{ marginTop: "0.75rem" }}>{preflightError}</div>}
         {preflightNotice && <div className="notice notice-info" role="status" style={{ marginTop: "0.75rem" }}>{preflightNotice}</div>}
       </div>
-      <div className="notice notice-warning">
-        Scope-only preflight jobs are available above. Actual Recon tool execution and cancellation remain disabled until a fully integrated, scope-checked workflow and required egress controls are available.
-      </div>
+      <div className="notice notice-warning">Scanner matches are stored as candidate findings and require independent evidence plus human review before verification.</div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
         <div className="table-container">

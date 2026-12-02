@@ -158,6 +158,13 @@ class AssetRepository:
                     asset.updated_at,
                 ),
             )
+            cur.execute(
+                "SELECT id FROM assets WHERE program_id = ? AND asset_type = ? AND canonical_value = ?;",
+                (asset.program_id, asset.asset_type.value, asset.canonical_value),
+            )
+            persisted = cur.fetchone()
+            if persisted:
+                asset.id = persisted[0]
         return asset
 
     def list_by_program(self, program_id: str, scope_status: Optional[ScopeStatus] = None) -> List[Asset]:

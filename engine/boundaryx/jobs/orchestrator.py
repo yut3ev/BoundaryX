@@ -4,11 +4,11 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 
 from boundaryx.adapters.base import ToolAdapter
-from boundaryx.domain.enums import AssetType, JobStatus
-from boundaryx.domain.models import Asset, AssetObservation, Job, JobEvent
+from boundaryx.domain.enums import AssetType, Confidence, FindingStatus, JobStatus, Severity
+from boundaryx.domain.models import Asset, AssetObservation, Finding, Job, JobEvent
 from boundaryx.scope.guard import ScopeGuard
 from boundaryx.security.egress import NetworkEgressPolicy
-from boundaryx.storage.repositories import AssetRepository, JobRepository, ScopeRuleRepository
+from boundaryx.storage.repositories import AssetRepository, FindingRepository, JobRepository, ScopeRuleRepository
 
 logger = logging.getLogger("boundaryx.jobs.orchestrator")
 
@@ -48,12 +48,14 @@ class JobOrchestrator:
         job_repo: JobRepository,
         scope_repo: ScopeRuleRepository,
         asset_repo: AssetRepository,
+        finding_repo: Optional[FindingRepository] = None,
         max_concurrency: int = 3,
         event_sink: Optional[Callable[[Dict[str, Any]], None]] = None,
     ):
         self.job_repo = job_repo
         self.scope_repo = scope_repo
         self.asset_repo = asset_repo
+        self.finding_repo = finding_repo
         if isinstance(max_concurrency, bool) or max_concurrency < 1 or max_concurrency > 32:
             raise ValueError("max_concurrency must be between 1 and 32")
         self.max_concurrency = max_concurrency
@@ -103,7 +105,12 @@ class JobOrchestrator:
             return False
 
     def run_adapter_job_sync(self, job: Job, adapter: ToolAdapter, raw_targets: List[str]) -> JobStatus:
-        """Executes a tool recon job synchronously with scope validation, rate bounds, and cancellation."""
+        """Executes a bounded recon adapter after scope and egress validation.
+
+        Discovery observations become assets. Scanner matches are deliberately stored as
+        candidate findings with ``needs_review`` status; no scanner output is treated as a
+        verified vulnerability without linked evidence and human review.
+        """
         cancel_token = threading.Event()
         with self._lock:
             self._cancel_tokens[job.id] = cancel_token
@@ -185,6 +192,7 @@ class JobOrchestrator:
                 # 3. Parse Output & Populate Assets
                 parsed = adapter.parse_output(stdout, stderr)
                 discovered_count = 0
+                candidate_count = 0
 
                 for item in parsed:
                     val = item.get("value")
@@ -217,9 +225,37 @@ class JobOrchestrator:
                     self.asset_repo.add_observation(obs)
                     discovered_count += 1
 
+                    if item.get("finding_candidate") and self.finding_repo is not None:
+                        try:
+                            severity = Severity(str(item.get("severity", "unrated")).lower())
+                        except ValueError:
+                            severity = Severity.UNRATED
+                        try:
+                            confidence = Confidence(str(item.get("confidence", "medium")).lower())
+                        except ValueError:
+                            confidence = Confidence.MEDIUM
+                        candidate = Finding(
+                            program_id=job.program_id,
+                            asset_id=asset.id,
+                            title=str(item.get("title") or item.get("template_id") or "Scanner match requires review"),
+                            category="scanner_candidate",
+                            severity=severity,
+                            confidence=confidence,
+                            status=FindingStatus.NEEDS_REVIEW,
+                            impact="Automated match only; impact is not established until independently reproduced.",
+                            actual_behavior="A bounded scanner reported a match; see job observation for provenance.",
+                            expected_behavior="A human reviewer must reproduce the behavior and attach evidence.",
+                            reproduction_steps_md="Re-run only after scope review; attach request/response evidence before verification.",
+                            remediation_md="Review the selected template and validate the finding against the application owner’s expected behavior.",
+                            review_reason="Created from scanner output; never auto-verified.",
+                        )
+                        self.finding_repo.create(candidate)
+                        candidate_count += 1
+
                 summary = {
                     "targets_checked": len(in_scope_targets),
                     "discovered_count": discovered_count,
+                    "candidate_findings": candidate_count,
                     "exit_code": code,
                 }
                 status = JobStatus.COMPLETED if code == 0 else JobStatus.PARTIAL

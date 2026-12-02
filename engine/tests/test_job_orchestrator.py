@@ -4,13 +4,14 @@ import tempfile
 from typing import Any, Dict, List
 
 from boundaryx.adapters.base import ToolAdapter
-from boundaryx.domain.enums import JobStatus, JobType, MatcherType, ScopeRuleType
+from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
 from boundaryx.domain.models import Job, Program, ScopeRule
 from boundaryx.jobs.orchestrator import JobOrchestrator, RateLimiter
 from boundaryx.storage.database import Database
 from boundaryx.storage.migrations import MigrationRunner
 from boundaryx.storage.repositories import (
     AssetRepository,
+    FindingRepository,
     JobRepository,
     ProgramRepository,
     ScopeRuleRepository,
@@ -194,3 +195,39 @@ def test_orchestrator_blocks_active_network_adapter_without_egress_backend():
         finally:
             db.close()
 
+
+def test_scanner_match_is_persisted_as_unverified_candidate():
+    class MockScanner(MockSubprocessAdapter):
+        def parse_output(self, stdout: str, stderr: str) -> List[Dict[str, Any]]:
+            return [{
+                "asset_type": "url",
+                "value": "https://example.com/admin",
+                "finding_candidate": True,
+                "template_id": "demo-check",
+                "title": "Demo match",
+                "severity": "medium",
+                "confidence": "medium",
+            }]
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db = Database(Path(tmpdir) / "candidate_test.db")
+        try:
+            MigrationRunner(db, Path(__file__).resolve().parent.parent / "migrations").run_pending_migrations()
+            job_repo, scope_repo, asset_repo = JobRepository(db), ScopeRuleRepository(db), AssetRepository(db)
+            finding_repo, program_repo = FindingRepository(db), ProgramRepository(db)
+            program_id = "candidate-prog"
+            program_repo.create(Program(id=program_id, name="Candidate Test"))
+            scope_repo.create(ScopeRule(program_id=program_id, rule_type=ScopeRuleType.INCLUDE,
+                                        matcher_type=MatcherType.DOMAIN, pattern="example.com", wildcard=True))
+            job = Job(program_id=program_id, job_type=JobType.TEMPLATE_SCAN)
+            job_repo.create(job)
+            status = JobOrchestrator(job_repo, scope_repo, asset_repo, finding_repo=finding_repo).run_adapter_job_sync(
+                job, MockScanner(), ["example.com"]
+            )
+            assert status == JobStatus.COMPLETED
+            findings = finding_repo.list_by_program(program_id)
+            assert len(findings) == 1
+            assert findings[0].status == FindingStatus.NEEDS_REVIEW
+            assert findings[0].evidence_ids == []
+        finally:
+            db.close()

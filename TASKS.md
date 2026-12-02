@@ -24,6 +24,16 @@
 - [x] Multi-format traffic/spec importers: HAR 1.2, OpenAPI/Swagger 2.0/3.0 YAML/JSON, raw HTTP, and JSONL with secret redaction and size bounds.
 - [x] Asset diff engine comparing discovery rounds (new, missing, modified).
 
+## Stage 2B — NexTrace execution completion (current request)
+- [x] DONE: Connect the desktop Recon Jobs workflow to `jobs.run`; keep `jobs.preflight` as a separate no-network action. Verified by the desktop production build and engine IPC path.
+- [x] DONE: Expose explicit Asset Discovery, Endpoint Discovery, Content Discovery, and Vulnerability Checks stage selection with bounded adapter configuration.
+- [x] DONE: Persist scanner candidate findings with provenance metadata and confidence without auto-verifying them. Covered by `test_scanner_match_is_persisted_as_unverified_candidate`.
+- [ ] TODO: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review.
+- [ ] TODO: Replace the current egress placeholder with a verifiable OS-level enforcement backend; active tools remain fail-closed until it passes self-check.
+- [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.
+- [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
+- [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
+
 ## Stage 3 — Gemini Analyst (Optional BYOK)
 - [x] AI provider abstraction and official `google-genai` SDK adapter.
 - [x] Secure BYOK storage abstraction (OS secret store / Fernet encrypted store / development env fallback) and no-AI first-class offline mode.
