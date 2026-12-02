@@ -1,27 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
-  <title id="title">NEXTRACE mark</title>
-  <desc id="desc">A secure trace path inside a rounded shield.</desc>
-  <defs>
-    <linearGradient id="shell" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#31D7E8"/>
-      <stop offset="0.5" stop-color="#438BFF"/>
-      <stop offset="1" stop-color="#8B5CF6"/>
-    </linearGradient>
-    <linearGradient id="trace" x1="33" y1="89" x2="96" y2="35" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#54E6D2"/>
-      <stop offset="0.55" stop-color="#55C7FF"/>
-      <stop offset="1" stop-color="#B28CFF"/>
-    </linearGradient>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="2.8" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-  <rect x="5" y="5" width="118" height="118" rx="31" fill="#0A1424" stroke="#203A57" stroke-width="2"/>
-  <path d="M64 19 98 32v28c0 22-13 38-34 49C43 98 30 82 30 60V32l34-13Z" fill="#0E2033" stroke="url(#shell)" stroke-width="3.5"/>
-  <path d="M42 80V47l44 34V48" fill="none" stroke="url(#trace)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
-  <path d="M42 80V47l44 34V48" fill="none" stroke="#E8FBFF" stroke-opacity=".88" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="42" cy="47" r="5.5" fill="#54E6D2" stroke="#0A1424" stroke-width="3"/>
-  <circle cx="86" cy="81" r="5.5" fill="#B28CFF" stroke="#0A1424" stroke-width="3"/>
-  <circle cx="86" cy="48" r="4" fill="#55C7FF"/>
+  <title id="title">NEXTRACE</title>
+  <desc id="desc">A clean N monogram formed by a continuous trace path.</desc>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#0C1726" stroke="#27415B" stroke-width="3"/>
+  <path d="M34 91V37L94 91V37" fill="none" stroke="#EEF7FA" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 37L64 64" fill="none" stroke="#4DD6D2" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="34" cy="37" r="8" fill="#4DD6D2" stroke="#0C1726" stroke-width="4"/>
+  <circle cx="94" cy="91" r="8" fill="#8B7CFF" stroke="#0C1726" stroke-width="4"/>
+  <circle cx="94" cy="37" r="5" fill="#5CB8FF"/>
 </svg>
