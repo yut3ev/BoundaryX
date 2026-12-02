@@ -1,4 +1,4 @@
-# BoundaryX
+# NEXTRACE
 
 [![CI](https://github.com/yut3ev/BoundaryX/actions/workflows/ci.yml/badge.svg)](https://github.com/yut3ev/BoundaryX/actions/workflows/ci.yml)
 [![Release](https://github.com/yut3ev/BoundaryX/actions/workflows/release.yml/badge.svg)](https://github.com/yut3ev/BoundaryX/actions/workflows/release.yml)
@@ -7,7 +7,7 @@
 [![Tauri: v2](https://img.shields.io/badge/Tauri-v2-orange.svg)](https://v2.tauri.app/)
 [![TypeScript: 5.6](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
 
-> **BoundaryX** is an open-source desktop security research workbench for authorized web application penetration testing, authorization flaw analysis, and bug bounty reconnaissance. It provides a boundary-enforced environment connecting scope management, asset discovery, deterministic test planning, and cryptographically verified evidence reporting.
+> **NEXTRACE** is an open-source desktop security research workbench for authorized web application penetration testing, authorization flaw analysis, and bug bounty reconnaissance. It provides a boundary-enforced environment connecting scope management, asset discovery, deterministic test planning, and cryptographically verified evidence reporting.
 
 An Arabic quick-start guide is available at [docs/QUICKSTART_AR.md](docs/QUICKSTART_AR.md).
 
