@@ -10,6 +10,8 @@
 - [x] Correct the user guide and verification record; add the root Python package test job to CI and run browser UI smoke on pull requests; add smoke assertions for preview status and evidence-gated verification.
 - [x] Verify: engine `147 passed, 1 skipped`; root Python suite `213 passed`; engine Ruff passed; desktop TypeScript/production build passed.
 - [x] Browser UI smoke: installed Playwright/Chromium only inside the project, corrected the stale 10-page expectation/report index, and passed all 11 pages at desktop and mobile viewports, including the new preview-status and evidence-gating assertions.
+- [x] Diagnose GitHub root-suite startup failure: `pytest-qt` could not import QtGui because runner `libEGL.so.1` was absent; add Qt/EGL/XCB runtime libraries to the root Python CI job.
+- [ ] Pending: rerun the root suite on GitHub Actions after the runtime-library fix; local `./.venv/bin/python -m pytest tests -q` passed (213 tests), but no remote pass is claimed yet.
 - [ ] BLOCKED: No Windows/macOS runtime test, native Tauri build, production egress-enforcement validation, or live-target scan was performed.
 
 ## Stage 8 — Security analysis capability expansion (2026-12-02)

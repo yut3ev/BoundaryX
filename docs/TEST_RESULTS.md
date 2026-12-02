@@ -20,7 +20,7 @@ The skipped engine test is reported as skipped by pytest; this record does not i
 - Windows or macOS runtime/install behavior. The current CI workflows run on Linux; launcher scripts and platform metadata are not a substitute for native verification.
 - Native Tauri compilation, packaging, sidecar installation, and upgrade behavior in this audit.
 - Actual active adapter execution against any live target, system egress enforcement in production, third-party tool compatibility, or findings accuracy on a real application.
-- Root Python test execution in GitHub CI. A Linux CI job has now been added, but it will only be verified when the workflow runs remotely.
+- The first GitHub root-suite attempt stopped during `pytest-qt` setup, before test collection, because the runner lacked `libEGL.so.1`. The workflow now installs Qt's headless runtime libraries; this CI fix still needs a remote rerun to verify.
 
 ## Running the checks
 
@@ -41,3 +41,7 @@ npm run build
 ```
 
 For this feature increment, `cd apps/desktop && npm run build` passed (TypeScript plus Vite 6.4.6). Browser UI smoke passed with `PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright" node scripts/ui-smoke.mjs`; Chromium was installed only under `apps/desktop/.playwright`, and the smoke ran against a local Vite preview. The test exercised an OpenAPI no-security override and an empty security alternative, an ID-like `user_id` parameter, a matching `/users/{user_id}` HAR path, one HAR-only candidate, and the existing HAR secret-redaction assertions. No target network requests were made. The workflow installs Playwright and Chromium before running `scripts/ui-smoke.mjs`, and runs on pushes, pull requests targeting `main`, and manual dispatch. The full Python engine/root suites were not rerun as part of this UI-only increment; their Stage 7 results are recorded above.
+
+## GitHub Actions Qt runtime follow-up — December 2, 2026
+
+The root Python job's `python -m pytest tests -q` invocation exited during pytest configuration: `pytest-qt` imported QtGui and failed with `ImportError: libEGL.so.1: cannot open shared object file`. This occurred before test collection and is a runner system-library issue, not a reported test assertion failure. The CI workflow now installs Qt/EGL and common headless Qt platform libraries before installing/running the root package tests. Re-running `./.venv/bin/python -m pytest tests -q` in the existing project-local environment passed: **213 passed** (Python 3.12.3). The CI workflow YAML also parsed successfully with the existing engine virtual environment's PyYAML. These local checks do not verify the hosted runner fix; do not treat the remote suite as passing until Actions completes.
