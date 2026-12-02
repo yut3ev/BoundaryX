@@ -8,6 +8,9 @@ import yaml
 from boundaryx.adapters.base import ToolAdapter
 from boundaryx.adapters.dnsx import DnsxAdapter
 from boundaryx.adapters.httpx import HttpxAdapter
+from boundaryx.adapters.katana import KatanaAdapter
+from boundaryx.adapters.nuclei import NucleiAdapter
+from boundaryx.adapters.ffuf import FfufAdapter
 from boundaryx.adapters.subfinder import SubfinderAdapter
 
 logger = logging.getLogger("boundaryx.adapters.registry")
@@ -120,6 +123,12 @@ class ToolRegistry:
                 self.adapters[tid] = HttpxAdapter()
             elif tid == "dnsx":
                 self.adapters[tid] = DnsxAdapter()
+            elif tid == "katana":
+                self.adapters[tid] = KatanaAdapter()
+            elif tid == "nuclei":
+                self.adapters[tid] = NucleiAdapter()
+            elif tid == "ffuf":
+                self.adapters[tid] = FfufAdapter()
             else:
                 self.adapters[tid] = GenericCliAdapter(
                     tool_id=tid,
