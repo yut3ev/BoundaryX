@@ -80,4 +80,4 @@ Successful checks:
 
 ## Commit/push status
 
-The working tree contains the complete transformation and is ready for a single commit and push to `main`. No commit was created automatically in this report; the final commit should include the source migration, documentation, visual assets, and ARM64 sidecar-resolution fix together.
+The complete transformation was committed and pushed to `main` as `26d5272` (`Transform repository identity and documentation to NEXTRACE`). The working tree is clean and tracks `origin/main`.
