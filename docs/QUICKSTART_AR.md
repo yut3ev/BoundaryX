@@ -10,6 +10,12 @@ NEXTRACE بيئة مكتبية لتنظيم أبحاث واختبارات أمن
 ./scripts/run-local-web.sh
 ```
 
+على Windows PowerShell استخدم:
+
+```powershell
+.\scripts\run-local-web.ps1
+```
+
 بعد اكتمال البناء سيطبع الأمر رابطًا مثل:
 
 ```text

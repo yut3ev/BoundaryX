@@ -19,6 +19,45 @@
 
 NEXTRACE keeps an authorized assessment in one local workspace. It is designed for careful research, not for indiscriminate scanning or automatic exploitation.
 
+## التشغيل الكامل محليًا — Local Full Mode
+
+هذا هو الوضع الذي يشغّل **الواجهة والمحرك الحقيقي معًا** على جهاز المستخدم، ثم يعطيه رابطًا يفتحه في المتصفح. لا يحتاج إلى سيرفر خارجي ولا يفتح التطبيق على الإنترنت.
+
+### Linux / macOS
+
+1. ثبّت Python 3.12+ وNode.js 20+.
+2. من جذر المستودع، ثبّت اعتماديات المحرك مرة واحدة:
+
+   ```bash
+   cd engine
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -e .
+   cd ..
+   ```
+
+3. شغّل الوضع الكامل:
+
+   ```bash
+   ./scripts/run-local-web.sh
+   ```
+
+4. افتح الرابط الذي سيظهر في الطرفية، مثل:
+
+   ```text
+   http://127.0.0.1:1420/?token=...
+   ```
+
+### Windows PowerShell
+
+بعد تثبيت اعتماديات المحرك، شغّل:
+
+```powershell
+.\scripts\run-local-web.ps1
+```
+
+اترك نافذة الطرفية مفتوحة أثناء الاستخدام. لإيقاف NEXTRACE اضغط `Ctrl+C`. الرابط مربوط على `127.0.0.1` فقط، والواجهة تتصل بمحرك Python الحقيقي وقاعدة البيانات المحلية وقرارات النطاق نفسها المستخدمة في تطبيق Desktop.
+
 ## What it is for
 
 - Record a program and its allowed scope before doing active work.
@@ -35,15 +74,15 @@ NEXTRACE keeps an authorized assessment in one local workspace. It is designed f
 - Node.js 20+ and npm
 - Rust and Tauri system dependencies only if you need a native desktop build
 
-### Run the local full application
+### Local Full Mode command
 
-This is the recommended way to run NEXTRACE from a checkout. It builds the React frontend, starts the real Python engine, and serves both on loopback:
+The same mode can be started from the repository root with:
 
 ```bash
 ./scripts/run-local-web.sh
 ```
 
-Open the printed address, normally `http://127.0.0.1:1420/`. The browser talks to the same allowlisted engine dispatcher used by the desktop app; data stays in the local NEXTRACE data directory. The server binds to `127.0.0.1` only and stops with `Ctrl+C`.
+It builds the React frontend, starts the real Python engine, and serves both on loopback.
 
 ### Run only the frontend preview
 
