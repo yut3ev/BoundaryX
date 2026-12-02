@@ -97,6 +97,7 @@ The desktop shell is React + TypeScript + Vite inside Tauri v2. The local engine
 - [Testing plan](docs/TEST_PLAN.md)
 - [Transformation report](docs/TRANSFORMATION_REPORT.md)
 - [Animated technical workflows](docs/ANIMATED_WORKFLOWS.md)
+- [Local Web Mode preview](docs/LOCAL_WEB_PREVIEW.md)
 
 Run the main checks before opening a change:
 
