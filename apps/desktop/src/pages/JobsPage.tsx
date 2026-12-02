@@ -26,6 +26,14 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
   const [runBusy, setRunBusy] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [runNotice, setRunNotice] = useState<string | null>(null);
+  const [briefingIndex, setBriefingIndex] = useState(0);
+
+  const briefingLines = [
+    "Scope decisions happen in the engine before any adapter starts.",
+    "Live events are persisted for review; the UI never invents findings.",
+    "Candidate matches stay unverified until evidence and human review exist.",
+    "Active network tools remain fail-closed until OS-level egress enforcement is verified.",
+  ];
 
   const selectedJobId = selectedJob?.id;
 
@@ -51,6 +59,11 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
   useEffect(() => {
     if (!stageTools[stage].includes(toolId)) setToolId(stageTools[stage][0]);
   }, [stage, toolId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setBriefingIndex((value) => (value + 1) % briefingLines.length), 4800);
+    return () => window.clearInterval(timer);
+  }, [briefingLines.length]);
 
   const handleReconRun = async () => {
     if (!program?.id || runBusy) return;
@@ -187,6 +200,11 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
           <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
             Review persisted job history, execution summaries, and the event trail recorded by the engine.
           </p>
+          <div className="workspace-briefing" aria-live="polite">
+            <span className="workspace-briefing-dot" aria-hidden="true" />
+            <span className="workspace-briefing-label">ENGINE BRIEF</span>
+            <span key={briefingIndex} className="workspace-briefing-text">{briefingLines[briefingIndex]}</span>
+          </div>
         </div>
         <span className="badge badge-in-scope">Engine connected</span>
       </div>
@@ -317,7 +335,7 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
         </div>
 
         {selectedJob && (
-          <div className="card">
+          <div className="card job-live-panel">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
               <h3 style={{ fontSize: "1rem", fontWeight: 600 }}>Task Execution Details</h3>
               <button

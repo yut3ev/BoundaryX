@@ -38,6 +38,7 @@
 - [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.
 - [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
 - [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
+- [x] DONE: Add truthful motion guidance and live-panel scan styling with reduced-motion support; verified by the desktop production build.
 
 ## Stage 3 — Gemini Analyst (Optional BYOK)
 - [x] AI provider abstraction and official `google-genai` SDK adapter.
@@ -69,5 +70,5 @@
 - Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **104 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
-- Repository hygiene: `git diff --check` passed after the changes.
+- Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.
 - Blocker: OS-level per-process egress enforcement backend is still not implemented; active network tools remain fail-closed by design.
