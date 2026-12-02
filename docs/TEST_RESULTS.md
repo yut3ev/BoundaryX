@@ -60,3 +60,7 @@ After the sandbox reset, the clean `main` checkout was reconstructed and the res
 | Patch whitespace check | **Passed** | `git diff --check`. |
 
 The smoke and unit tests used only local fixtures/mocks. No OSINT provider, external target, URL submission service, or personal-data source was queried. The requested BuiltWith, Wappalyzer, Wayback Machine, crt.sh, DNSdumpster, SecurityTrails, Shodan, Censys, URLScan, ViewDNS, Netcraft, SpyOnWeb, and Web-Check integrations remain documented as backlog items. Subfinder is represented by an existing adapter; HTTPx remains an active adapter subject to scope/egress controls. Hosted GitHub Actions has not yet been checked for this new commit.
+
+## Local capability trial — December 3, 2026
+
+At the user's request, the available local checks were run again. Engine tests: **149 passed, 1 skipped**; Ruff passed. Root package tests: **213 passed** with Qt offscreen. The desktop production build passed, and browser smoke passed on 11 pages at desktop and mobile sizes. The tool registry health check found all six manifest tools (`subfinder`, `dnsx`, `httpx`, `katana`, `nuclei`, `ffuf`) missing from this environment. The active tools also report execution blocked because no verified OS-level per-process egress backend is configured. No tool installation, live target scan, DNS/provider lookup, or external URL submission was performed. GitHub Actions still showed no run for commit `2ecca4f` at the time of this check.
