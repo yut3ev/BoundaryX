@@ -72,7 +72,7 @@ pub struct EngineSupervisor {
     child_process: Arc<Mutex<Option<Child>>>,
     startup_lock: Mutex<()>,
     generation: AtomicU64,
-    app_handle: Mutex<Option<AppHandle>>,
+    app_handle: Arc<Mutex<Option<AppHandle>>>,
 }
 
 impl EngineSupervisor {
@@ -83,7 +83,7 @@ impl EngineSupervisor {
             child_process: Arc::new(Mutex::new(None)),
             startup_lock: Mutex::new(()),
             generation: AtomicU64::new(0),
-            app_handle: Mutex::new(None),
+            app_handle: Arc::new(Mutex::new(None)),
         })
     }
 

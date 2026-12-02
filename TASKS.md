@@ -73,6 +73,6 @@
 - Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **110 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Desktop UI smoke: `node scripts/ui-smoke.mjs` passed with 10 pages at desktop and mobile sizes; screenshots written to `apps/desktop/artifacts/ui/`.
-- Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
+- Tauri source: `cargo fmt -- --check` passed. A GitHub Rust failure was traced to `Arc::clone` being called on a plain Tokio mutex in `EngineSupervisor`; the field is now shared through `Arc<Mutex<...>>`. Local `cargo check` is blocked by missing sandbox GTK/Pango/Cairo development packages, so GitHub CI remains the authoritative compile check for this fix.
 - Repository hygiene: `git diff --check` passed after the changes; `cargo fmt -- --check` also passed.
 - Status: Opt-in Linux systemd Egress backend and self-check are implemented; Windows WFP and cross-distro production validation remain open. Active jobs stay fail-closed unless the configured backend verifies successfully.
