@@ -16,4 +16,4 @@ If a Gemini key or credential has been committed or shared, revoke/rotate it imm
 
 ## Scope and responsible testing
 
-Security reports should concern BoundaryX or its shipped dependencies in a way that can be reproduced safely. Do not include tests against unrelated real targets. Use local labs and synthetic fixtures whenever possible.
+Security reports should concern NexTrace or its shipped dependencies in a way that can be reproduced safely. Do not include tests against unrelated real targets. Use local labs and synthetic fixtures whenever possible.

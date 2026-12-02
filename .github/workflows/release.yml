@@ -1,4 +1,4 @@
-name: BoundaryX Release Pipeline
+name: NexTrace Release Pipeline
 
 on:
   push:

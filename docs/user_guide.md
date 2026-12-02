@@ -1,14 +1,14 @@
-# BoundaryX User Guide
+# NexTrace User Guide
 
-Welcome to BoundaryX! This guide walks you through the entire end-to-end workflow of conducting comprehensive authorization security assessments and multi-tenant boundary analysis using BoundaryX.
+Welcome to NexTrace! This guide walks you through the entire end-to-end workflow of conducting comprehensive authorization security assessments and multi-tenant boundary analysis using NexTrace.
 
 ---
 
 ## 1. Project Creation & Workspace Configuration
 
-Every authorization assessment in BoundaryX is encapsulated within a **Project Workspace**.
+Every authorization assessment in NexTrace is encapsulated within a **Project Workspace**.
 
-1. Launch BoundaryX:
+1. Launch NexTrace:
    ```bash
    boundaryx
    # Or in portable mode:
@@ -29,7 +29,7 @@ Every authorization assessment in BoundaryX is encapsulated within a **Project W
 
 ## 2. Defining Target Scope & Safety Boundaries
 
-BoundaryX enforces strict scope boundaries. Requests to hosts not explicitly authorized will be denied before reaching the network.
+NexTrace enforces strict scope boundaries. Requests to hosts not explicitly authorized will be denied before reaching the network.
 
 1. Navigate to the **Scope** page.
 2. Click **Add Rule** to define authorized target endpoints:
@@ -51,7 +51,7 @@ BoundaryX enforces strict scope boundaries. Requests to hosts not explicitly aut
 
 ## 3. Modeling Identities, Roles & Authentication Profiles
 
-To test authorization, BoundaryX models the subjects attempting to access resources.
+To test authorization, NexTrace models the subjects attempting to access resources.
 
 ### 3.1 Creating Identities
 1. Navigate to **Identities**.
@@ -130,8 +130,8 @@ Instead of manually creating test cases from scratch, import real HTTP traffic f
 2. Click **Import Traffic** and choose your source format:
    - **HAR 1.2 File**: Exported from Burp Suite (`Copy as HAR` or `Save HAR`), OWASP ZAP, or Browser DevTools Network tab.
    - **Raw HTTP Text**: Paste raw RFC 7230 request and response text blocks.
-   - **BoundaryX JSON**: Native project exchange format.
-3. BoundaryX parses the entries, checks for size limits, normalizes the URLs, and populates the traffic table.
+   - **NexTrace JSON**: Native project exchange format.
+3. NexTrace parses the entries, checks for size limits, normalizes the URLs, and populates the traffic table.
 4. Select any traffic entry to inspect request/response headers, body content, and elapsed response times.
 
 ---
@@ -155,8 +155,8 @@ The **Test Lab** allows you to execute authorization test matrices safely.
    - **Template**: `GET https://api.target.com/api/v1/orders/{resource_id}`
    - **Expected Decision**: `DENY`
 4. Select **Active Mode** and click **Run Test**.
-5. BoundaryX executes the request, verifies scope, applies the authentication profile, captures the response, and compares the observed decision against expectations.
-6. If the application returns `200 OK` with sensitive order data when a `DENY` was expected, BoundaryX immediately flags a **BOLA/IDOR Violation Defect**.
+5. NexTrace executes the request, verifies scope, applies the authentication profile, captures the response, and compares the observed decision against expectations.
+6. If the application returns `200 OK` with sensitive order data when a `DENY` was expected, NexTrace immediately flags a **BOLA/IDOR Violation Defect**.
 
 ---
 

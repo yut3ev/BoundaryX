@@ -1,4 +1,4 @@
-name: BoundaryX Continuous Integration
+name: NexTrace Continuous Integration
 
 on:
   push:

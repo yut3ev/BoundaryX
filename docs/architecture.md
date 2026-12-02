@@ -1,4 +1,4 @@
-# Architecture — BoundaryX
+# Architecture — NexTrace
 
 ## 1. Layers
 

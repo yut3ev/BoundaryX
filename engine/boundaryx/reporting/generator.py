@@ -246,7 +246,7 @@ th {{ background: #111827; }}
             "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
             "version": "2.1.0",
             "runs": [{
-                "tool": {"driver": {"name": "BoundaryX", "informationUri": "https://github.com/yut3ev/BoundaryX", "rules": list(rules.values())}},
+                "tool": {"driver": {"name": "BoundaryX", "informationUri": "https://github.com/yut3ev/NexTrace", "rules": list(rules.values())}},
                 "results": results,
             }],
         }

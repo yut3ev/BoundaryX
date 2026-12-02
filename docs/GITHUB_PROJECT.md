@@ -13,7 +13,7 @@
 
 ## Suggested README sections
 
-1. What BoundaryX is / is not.
+1. What NexTrace is / is not.
 2. Feature status (implemented, experimental, planned) — truthful.
 3. Screenshots of the actual running app only.
 4. Supported OS/distro/architecture and optional external tools.

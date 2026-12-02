@@ -1,6 +1,6 @@
 # Packaging & Distribution Guide
 
-BoundaryX can be packaged into standalone, self-contained desktop binaries for **Windows** and **Linux** using **PyInstaller**. This guide details the build process, specification file architecture, hidden import configuration, and portable runtime modes.
+NexTrace can be packaged into standalone, self-contained desktop binaries for **Windows** and **Linux** using **PyInstaller**. This guide details the build process, specification file architecture, hidden import configuration, and portable runtime modes.
 
 ---
 
@@ -14,13 +14,13 @@ The build configuration is defined in [`packaging/boundaryx.spec`](../packaging/
 - `examples/`: Sample assessment fixtures (`sample_project.json`, `sample_traffic.har`) embedded for offline demonstration.
 
 ### 1.2 Hidden Imports Configuration
-Because BoundaryX relies on dynamic imports and modular architectures, the spec file explicitly registers:
+Because NexTrace relies on dynamic imports and modular architectures, the spec file explicitly registers:
 - **PySide6**: Qt Core, GUI, Widgets, SVG, Network, and PrintSupport modules.
 - **SQLAlchemy 2.x**: Declarative models, `sqlalchemy.orm`, SQLite dialect (`sqlalchemy.dialects.sqlite.pysqlite`), and comparator plugins.
 - **HTTPX**: `httpcore`, `h11`, `idna`, `certifi`.
 - **Cryptography**: `cryptography.fernet`, OpenSSL backend primitives, PBKDF2 key derivation.
 - **NetworkX**: Graph data structures and algorithms.
-- **BoundaryX Internal Modules**: All Domain, Security, Infrastructure, Application, and UI modules.
+- **NexTrace Internal Modules**: All Domain, Security, Infrastructure, Application, and UI modules.
 
 ### 1.3 Excluded Modules
 To optimize package size and eliminate unnecessary dependencies, non-desktop packages are excluded:
@@ -32,7 +32,7 @@ To optimize package size and eliminate unnecessary dependencies, non-desktop pac
 
 ### Prerequisites
 1. Python `>= 3.12` (x64) installed and in your `PATH`.
-2. Install BoundaryX with development dependencies:
+2. Install NexTrace with development dependencies:
    ```powershell
    python -m pip install --upgrade pip setuptools wheel
    pip install -e ".[dev]"
@@ -51,9 +51,9 @@ python scripts/build_windows.py
 
 ### Output Artifacts
 The build produces:
-- `dist/BoundaryX/BoundaryX.exe`: Standalone application launcher.
-- `dist/BoundaryX-0.1.0-windows-x64-portable.zip`: Compressed release archive.
-- `dist/BoundaryX-0.1.0-windows-x64-portable.zip.sha256`: SHA-256 integrity checksum.
+- `dist/NexTrace/NexTrace.exe`: Standalone application launcher.
+- `dist/NexTrace-0.1.0-windows-x64-portable.zip`: Compressed release archive.
+- `dist/NexTrace-0.1.0-windows-x64-portable.zip.sha256`: SHA-256 integrity checksum.
 
 ---
 
@@ -91,9 +91,9 @@ chmod +x scripts/build_linux.sh
 ```
 
 ### Output Artifacts
-- `dist/BoundaryX/BoundaryX`: Standalone executable binary.
-- `dist/BoundaryX-0.1.0-linux-x64-portable.tar.gz`: Portable compressed archive.
-- `dist/BoundaryX-0.1.0-linux-x64-portable.tar.gz.sha256`: SHA-256 integrity checksum.
+- `dist/NexTrace/NexTrace`: Standalone executable binary.
+- `dist/NexTrace-0.1.0-linux-x64-portable.tar.gz`: Portable compressed archive.
+- `dist/NexTrace-0.1.0-linux-x64-portable.tar.gz.sha256`: SHA-256 integrity checksum.
 
 ---
 
@@ -107,10 +107,10 @@ Both Windows and Linux distributions support **Portable Mode**. When running por
 To run in portable mode:
 ```bash
 # Windows:
-BoundaryX.exe --portable
+NexTrace.exe --portable
 
 # Linux:
-./BoundaryX --portable
+./NexTrace --portable
 ```
 
 ---
@@ -125,7 +125,7 @@ BoundaryX.exe --portable
   ```
 
 ### 2. High-DPI Scaling Artifacts on Windows
-- BoundaryX automatically sets `Qt.HighDpiScaleFactorRoundingPolicy.PassThrough` in `app.py`. If fonts appear blurred on multi-monitor setups with mixed DPI scaling, ensure Windows display scaling is set to 100% or 125% uniform scaling.
+- NexTrace automatically sets `Qt.HighDpiScaleFactorRoundingPolicy.PassThrough` in `app.py`. If fonts appear blurred on multi-monitor setups with mixed DPI scaling, ensure Windows display scaling is set to 100% or 125% uniform scaling.
 
 ### 3. Missing Cryptography OpenSSL C-Extensions
 - Ensure `cryptography` was installed from a pre-built wheel:

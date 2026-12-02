@@ -1,17 +1,17 @@
-# UI / UX Specification
+# NexTrace — UI / UX Specification
 
 ## Visual direction
 
-Professional security research desktop app: charcoal/near-black surfaces, restrained cyan/blue accent, readable typography, clear severity colors used sparingly, meaningful whitespace. Avoid neon overload, hacker movie visuals, gratuitous animation, decorative terminal spam and “AI-generated template” appearance.
+Professional security-research desktop application: charcoal/near-black surfaces, restrained cyan/blue accents, readable typography, sparing severity colors, and meaningful whitespace. Avoid neon overload, gratuitous animation, decorative terminal noise, and a generic “AI-generated template” appearance.
 
 ## Shell layout
 
 - Left sidebar with workspace/program selector and primary navigation.
-- Top bar: active program, global search, job indicator, notifications, settings.
-- Main content: data-rich tables, filters, detail panels and split panes when helpful.
-- Right detail drawer for asset/finding/evidence previews where space allows.
-- Persistent job tray for queued/running/completed/failed jobs, cancellation and event stream.
-- Desktop min window should be documented and app remain usable at narrower window size.
+- Top bar with active program, global search, job indicator, notifications, and settings.
+- Main content with data-rich tables, filters, detail panels, and split panes where useful.
+- Right detail drawer for asset, finding, or evidence previews where space allows.
+- Job area showing actual available job state, events, and cancellation controls where supported.
+- Document the minimum desktop window size and keep core workflows usable at narrower widths.
 
 ## Navigation
 
@@ -28,44 +28,51 @@ Professional security research desktop app: charcoal/near-black surfaces, restra
 
 ## Key components
 
-- Scope status as explicit `In scope`, `Out of scope`, `Unknown`, never color alone.
-- Tables have sticky headers, sortable columns, saved filters when implemented, pagination/virtualization for large result sets.
-- Search by host/path/title/tag/status; show query clear action and result count.
-- Severity and confidence are separate fields.
-- Evidence has provenance badges: manual, imported, tool, AI-generated suggestion.
-- AI output is visually distinguished from verified observations and always provides linked evidence IDs.
-- Active job review panel lists target count, in-scope check, tool/options, estimated request budget, active/passive classification, rate limit and stop action.
-- Destructive actions require confirmation and make consequences explicit.
+- Display scope as explicit `In scope`, `Out of scope`, or `Unknown` text; never communicate status with color alone.
+- Tables should provide clear headers, sorting, filtering, and pagination/virtualization for large results where implemented.
+- Search should indicate the query, provide a clear action, and show result counts.
+- Keep severity and confidence as separate concepts.
+- Show evidence provenance (for example, manual, imported, adapter output, or AI suggestion) accurately.
+- Visually distinguish AI suggestions from verified observations and link to evidence only when valid evidence references exist.
+- Before an adapter operation, show the targets, supported operation and options, scope status, limits, and active/passive classification to the extent the adapter exposes them.
+- Do not imply comprehensive scanning: available actions are limited to the adapter's implemented capabilities and the authorized scope. Some active operations may be disabled or fail closed if required enforcement is unavailable.
+- Destructive or network-active actions require clear review and confirmation appropriate to their impact.
+- Label traffic/API imports as data ingestion. Importing HAR or API specifications must not suggest that requests will be sent or replayed.
 
 ## States
 
-Every page/major component must implement:
-- Initial loading.
-- Empty state with a useful next step (not a fake sample result).
-- Success state with actual data.
-- Partial state with warnings (for example, one optional tool missing).
-- Error state with safe message and retry/recovery action.
-- Offline/AI unavailable/tool unavailable states when relevant.
+Where relevant to the implemented feature, provide:
+
+- Initial loading state.
+- Empty state with a useful next step, not fabricated sample results.
+- Success state backed by actual data.
+- Partial state with warnings, such as an unavailable optional tool.
+- Error state with a safe explanation and recovery guidance.
+- Offline, AI-unavailable, and tool-unavailable states where applicable.
 
 ## Interaction quality
 
-- Keyboard navigable; focus visible; labels/accessible names; contrast meets WCAG AA target where feasible.
+- Support keyboard navigation, visible focus, accessible labels/names, and readable contrast (WCAG AA as a target where feasible).
 - Avoid hover-only actions.
-- Loading states never imply completion.
-- Toasts are supplementary; errors are also visible in context.
-- Job progress is based on real engine events, not invented percentage if the tool does not report it; otherwise show indeterminate progress.
-- No modal for every tiny action; use confirmations where safety/privacy implications exist.
+- Loading indicators must not imply completion.
+- Toasts are supplementary; important errors also remain visible in context.
+- Show progress only from real engine/tool events. When no meaningful progress value is available, use an indeterminate indicator.
+- Reserve confirmation dialogs for meaningful safety, privacy, or destructive implications.
+- Clearly distinguish actions currently supported by the app from planned or unavailable functionality.
 
 ## RTL and localization
 
-English first by default. Structure layout and CSS for future Arabic/RTL without hardcoded text widths or layout assumptions. Do not machine-translate technical identifiers. User-facing copy should be editable via localization files when practical.
+English is the current default in the interface. Structure layout and CSS to support Arabic/RTL without hardcoded text widths or direction assumptions. Do not translate technical identifiers. Keep user-facing copy localizable where practical.
 
 ## UX acceptance checklist
 
-- No dead buttons or fake data.
-- Each form validates and shows field-level errors.
-- Search/filter state behaves correctly.
-- Cancel button stops a real operation.
-- Scope-denied operation explains why and does not send requests.
-- Gemini sends nothing until the user accepts the selected context.
-- Reports can be previewed and redaction verified before export.
+This is a design/acceptance checklist, not a statement that every item is already implemented or tested:
+
+- No dead buttons or fabricated data presented as real results.
+- Forms validate inputs and show field-level errors where implemented.
+- Search and filter state behave consistently.
+- A cancel action corresponds to an actual cancellable operation.
+- Scope-denied operations explain the decision and do not issue a request through that blocked path.
+- Importing traffic does not replay requests.
+- Gemini sends no context until the user accepts the selected content.
+- Reports can be previewed and their redactions reviewed before export.

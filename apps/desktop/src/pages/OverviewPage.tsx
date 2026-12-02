@@ -1,5 +1,5 @@
-import React from "react";
-import { Shield, Globe, Bug, PlayCircle } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Shield, Globe, Bug, PlayCircle, ArrowRight, LockKeyhole, Radar, FileCheck2 } from "lucide-react";
 import { Program, Asset, Finding, Job } from "../services/ipc";
 
 interface OverviewPageProps {
@@ -10,99 +10,63 @@ interface OverviewPageProps {
   onNavigate: (tab: string) => void;
 }
 
-export const OverviewPage: React.FC<OverviewPageProps> = ({
-  program,
-  assets,
-  findings,
-  jobs,
-  onNavigate,
-}) => {
-  const inScopeCount = assets.filter((a) => a.scope_status === "in_scope").length;
-  const verifiedFindings = findings.filter((f) => f.status === "verified").length;
+const workspaceNotes = [
+  "Every job target is checked against the selected program scope before execution.",
+  "Imported HAR and OpenAPI files are parsed locally; importing does not contact a target.",
+  "Only evidence recorded in this workspace is included in assessment reports.",
+  "External scanner execution depends on an installed adapter and available egress enforcement.",
+];
+
+export const OverviewPage: React.FC<OverviewPageProps> = ({ program, assets, findings, jobs, onNavigate }) => {
+  const [noteIndex, setNoteIndex] = useState(0);
+  const inScopeCount = assets.filter((asset) => asset.scope_status === "in_scope").length;
+  const verifiedFindings = findings.filter((finding) => finding.status === "verified").length;
+  const runningJobs = jobs.filter((job) => job.status === "running" || job.status === "validating_scope").length;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNoteIndex((current) => (current + 1) % workspaceNotes.length), 5200);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
-    <div className="page-body">
-      <div style={{ marginBottom: "1.5rem" }}>
-        <h2 style={{ fontSize: "1.4rem", fontWeight: 700 }}>Workspace Dashboard</h2>
-        <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
-          Active Target: <strong>{program ? program.name : "None selected"}</strong>
-        </p>
+    <div className="page-body overview-page">
+      <section className="overview-hero">
+        <div className="overview-hero-copy">
+          <div className="eyebrow"><span className="hero-orbit" /> NEXTRACE / SECURITY RESEARCH WORKSPACE</div>
+          <h1>See the surface.<br /><span>Verify the boundary.</span></h1>
+          <p>One evidence-led workspace for authorized reconnaissance, access-control testing, and clear assessment reporting.</p>
+          <div className="workspace-briefing" aria-live="polite" aria-atomic="true">
+            <span className="workspace-briefing-label">WORKSPACE NOTE</span>
+            <span key={noteIndex} className="workspace-briefing-text">{workspaceNotes[noteIndex]}</span>
+          </div>
+        </div>
+        <div className="hero-emblem" aria-hidden="true"><div className="hero-ring hero-ring-one"/><div className="hero-ring hero-ring-two"/><img src="/nextrace-mark.svg" alt=""/><span className="hero-emblem-core"/></div>
+        <div className="hero-foot"><span>ACTIVE PROGRAM</span><strong>{program?.name || "No program selected"}</strong><button className="hero-link" onClick={() => onNavigate("programs")}>Configure scope <ArrowRight size={14}/></button></div>
+      </section>
+
+      <div className="overview-section-heading"><div><span className="section-kicker">LIVE WORKSPACE RECORDS</span><h2>Command Center</h2></div><span className="record-stamp">LOCAL DATA · NO TELEMETRY</span></div>
+      <div className="overview-metrics">
+        <div className="card metric-card"><div className="metric-top"><span>Discovered assets</span><Globe size={17}/></div><strong>{assets.length}</strong><small>{inScopeCount} recorded in scope</small></div>
+        <div className="card metric-card"><div className="metric-top"><span>Assessment findings</span><Bug size={17}/></div><strong>{findings.length}</strong><small>{verifiedFindings} human-verified</small></div>
+        <div className="card metric-card"><div className="metric-top"><span>Recon operations</span><PlayCircle size={17}/></div><strong>{jobs.length}</strong><small>{runningJobs} currently active</small></div>
+        <div className="card metric-card metric-policy"><div className="metric-top"><span>Authorization</span><Shield size={17}/></div><strong>Required</strong><small>Scope checked per operation</small></div>
       </div>
 
-      {/* Metric Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem", marginBottom: "1.5rem" }}>
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Total Assets</span>
-            <Globe size={18} color="var(--accent)" />
+      <div className="overview-lower-grid">
+        <section className="card workflow-card">
+          <div className="panel-heading"><div><span className="section-kicker">EVIDENCE-LED WORKFLOW</span><h3>From scope to report</h3></div><LockKeyhole size={17}/></div>
+          <div className="workflow-steps">
+            <button className="workflow-step" onClick={() => onNavigate("programs")}><span className="workflow-icon"><Shield size={16}/></span><span><b>01 · Define scope</b><small>Record program boundaries and exclusions.</small></span><ArrowRight size={14}/></button>
+            <button className="workflow-step" onClick={() => onNavigate("assets")}><span className="workflow-icon"><Radar size={16}/></span><span><b>02 · Map assets</b><small>Review imported or tool-discovered assets.</small></span><ArrowRight size={14}/></button>
+            <button className="workflow-step" onClick={() => onNavigate("planner")}><span className="workflow-icon"><Bug size={16}/></span><span><b>03 · Plan & verify</b><small>Use scoped checks and document evidence.</small></span><ArrowRight size={14}/></button>
+            <button className="workflow-step" onClick={() => onNavigate("reports")}><span className="workflow-icon"><FileCheck2 size={16}/></span><span><b>04 · Report findings</b><small>Export only recorded workspace data.</small></span><ArrowRight size={14}/></button>
           </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700, marginTop: "0.5rem" }}>{assets.length}</div>
-          <span style={{ fontSize: "0.75rem", color: "var(--success)" }}>{inScopeCount} in scope</span>
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Findings</span>
-            <Bug size={18} color="var(--high)" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700, marginTop: "0.5rem" }}>{findings.length}</div>
-          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>{verifiedFindings} verified</span>
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Recon Tasks</span>
-            <PlayCircle size={18} color="var(--border-focus)" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700, marginTop: "0.5rem" }}>{jobs.length}</div>
-          <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>Recent jobs run</span>
-        </div>
-
-        <div className="card" style={{ marginBottom: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Authorization Status</span>
-            <Shield size={18} color="var(--warning)" />
-          </div>
-          <div style={{ fontSize: "1.35rem", fontWeight: 700, marginTop: "0.7rem" }}>Not verified</div>
-          <span style={{ fontSize: "0.75rem", color: "var(--warning)" }}>Scope is checked per operation</span>
-        </div>
-      </div>
-
-      {/* Quick Launch & Recent Findings */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
-        <div className="card">
-          <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.75rem" }}>Quick Actions</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-            <button className="btn btn-secondary" onClick={() => onNavigate("programs")}>
-              Configure Target Scope Rules
-            </button>
-            <button className="btn btn-secondary" onClick={() => onNavigate("jobs")}>
-              Review Recon Job Availability
-            </button>
-            <button className="btn btn-secondary" onClick={() => onNavigate("traffic")}>
-              Import HAR / OpenAPI Traffic
-            </button>
-            <button className="btn btn-secondary" onClick={() => onNavigate("reports")}>
-              Preview Assessment Report
-            </button>
-          </div>
-        </div>
-
-        <div className="card">
-          <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.75rem" }}>Recent Findings</h3>
-          {findings.length === 0 ? (
-            <p style={{ color: "var(--text-muted)", fontSize: "0.85rem" }}>No findings logged yet.</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-              {findings.slice(0, 3).map((f) => (
-                <div key={f.id} style={{ display: "flex", justifyContent: "space-between", padding: "0.4rem 0", borderBottom: "1px solid var(--border)" }}>
-                  <span style={{ fontSize: "0.85rem" }}>{f.title}</span>
-                  <span className={`badge badge-${f.severity}`}>{f.severity}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+          <div className="scope-footnote">Active scanner capabilities vary by adapter and OS-level egress policy. NexTrace does not promise automatic vulnerability discovery.</div>
+        </section>
+        <section className="card recent-findings-card">
+          <div className="panel-heading"><div><span className="section-kicker">REVIEW QUEUE</span><h3>Recent findings</h3></div><button className="text-action" onClick={() => onNavigate("findings")}>View all <ArrowRight size={13}/></button></div>
+          {findings.length === 0 ? <div className="empty-findings"><Bug size={23}/><strong>No findings recorded</strong><span>Findings appear here after they are documented in this workspace.</span></div> : <div className="recent-finding-list">{findings.slice(0, 4).map((finding) => <button className="recent-finding" key={finding.id} onClick={() => onNavigate("findings")}><span className="finding-title">{finding.title}</span><span className={`badge badge-${finding.severity}`}>{finding.severity}</span><small>{finding.status.replace(/_/g, " ")}</small></button>)}</div>}
+        </section>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
-# Contributing to BoundaryX
+# Contributing to NexTrace
 
-Thanks for helping improve BoundaryX. The project values correctness, reproducibility, maintainability and safe defaults over feature count.
+Thanks for helping improve NexTrace. The project values correctness, reproducibility, maintainability and safe defaults over feature count.
 
 ## Before opening a PR
 

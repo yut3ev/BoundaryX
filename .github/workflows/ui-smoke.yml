@@ -1,4 +1,4 @@
-name: BoundaryX Desktop UI Smoke & Screenshots
+name: NexTrace Desktop UI Smoke & Screenshots
 
 on:
   push:

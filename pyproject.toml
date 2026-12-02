@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "boundaryx"
 version = "0.1.1"
-description = "Desktop Application Security Testing & Authorization Analysis Tool"
+description = "NexTrace desktop workbench for authorized web security research and assessment evidence"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.12"
 authors = [
-    {name = "BoundaryX Contributors"}
+    {name = "NexTrace Contributors"}
 ]
 keywords = ["security", "authorization", "testing", "desktop", "access-control"]
 classifiers = [
@@ -33,6 +33,8 @@ dependencies = [
     "pydantic-settings>=2.3.0,<3.0",
     "httpx>=0.27.0,<1.0",
     "networkx>=3.3,<4.0",
+    "numpy>=1.26,<3.0",
+    "Pillow>=10.0,<13.0",
     "cryptography>=43.0,<45.0",
 ]
 

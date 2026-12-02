@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the BoundaryX project will be documented in this file.
+All notable changes to the NexTrace project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Initial Production Release
 
-BoundaryX 0.1.0 marks the initial release of the Desktop Application Security Testing & Authorization Analysis Tool. This release establishes an evidence-first, security-hardened desktop platform designed to discover, test, analyze, and document authorization boundaries, Broken Object Level Authorization (BOLA/IDOR), multi-tenant isolation breaches, and Broken Function Level Authorization (BFLA) vulnerabilities in modern distributed applications and APIs.
+NexTrace 0.1.0 marks the initial release of the Desktop Application Security Testing & Authorization Analysis Tool. This release establishes an evidence-first, security-hardened desktop platform designed to discover, test, analyze, and document authorization boundaries, Broken Object Level Authorization (BOLA/IDOR), multi-tenant isolation breaches, and Broken Function Level Authorization (BFLA) vulnerabilities in modern distributed applications and APIs.
 
 ---
 
@@ -66,7 +66,7 @@ BoundaryX 0.1.0 marks the initial release of the Desktop Application Security Te
 #### 6. Traffic Ingestion & Normalization (`boundaryx.infrastructure.imports`)
 - **HAR 1.2 Importer (`HarImporter`)**: Full parsing of HTTP Archive (HAR 1.2) files from Burp Suite, OWASP ZAP, Chrome DevTools, and mitmproxy. Safe streaming and size bounds (100MB file limit, 5MB body limit).
 - **Raw HTTP Importer (`RawHttpImporter`)**: Ingestion of raw RFC 7230 request and response text blocks.
-- **Native BoundaryX Exchange Format (`BoundaryXImporter`)**: JSON schema-validated traffic exchange format for reproducible test fixtures.
+- **Native NexTrace Exchange Format (`BoundaryXImporter`)**: JSON schema-validated traffic exchange format for reproducible test fixtures.
 - **Traffic Record Normalization**: Structured normalization into `TrafficRecordModel` extracting method, URL components, request/response headers, status codes, elapsed timing, and content types.
 
 #### 7. Authorization Test Lab (`boundaryx.application.testing`)
@@ -141,6 +141,6 @@ BoundaryX 0.1.0 marks the initial release of the Desktop Application Security Te
 
 ### Packaging & Runtime Enhancements
 - **Portable Mode**: Zero-install standalone operation with local database and log resolution next to the executable.
-- **PyInstaller Bundles**: Complete Windows executable (`BoundaryX.exe`) and Linux binary distributions.
+- **PyInstaller Bundles**: Complete Windows executable (`NexTrace.exe`) and Linux binary distributions.
 - **High-DPI Support**: High-DPI screen scaling for PySide6 desktop UI.
 - **SQLite Optimization**: Enabled WAL journal mode, strict foreign key enforcement, and synchronous normal settings for concurrent reliability.

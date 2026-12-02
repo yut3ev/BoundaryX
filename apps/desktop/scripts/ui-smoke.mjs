@@ -28,6 +28,10 @@ try {
     page.on("pageerror", (error) => errors.push(`[${viewport.name}] ${error.message}`));
     await page.goto(baseURL, { waitUntil: "networkidle" });
     await page.screenshot({ path: `${output}/${viewport.name}-overview.png`, fullPage: true });
+    await page.locator(".overview-hero").waitFor();
+    await page.getByText("WORKSPACE NOTE", { exact: true }).waitFor();
+    await page.locator(".hero-emblem img").waitFor({ state: "attached" });
+    if (await page.locator(".hero-emblem img").evaluate((image) => image.naturalWidth) < 1) throw new Error("NexTrace emblem failed to load");
     const navButtons = page.locator("aside.sidebar nav button");
     const count = await navButtons.count();
     if (count !== pages.length) throw new Error(`Expected ${pages.length} navigation items, got ${count}`);

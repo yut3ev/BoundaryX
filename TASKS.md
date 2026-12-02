@@ -1,4 +1,4 @@
-# BoundaryX Implementation Tracker
+# NexTrace Implementation Tracker
 
 > The coding agent must update this file based on actual repository state and test outcomes. Do not mark tasks DONE without evidence.
 

@@ -1,16 +1,16 @@
-# BoundaryX — Pre-Release Technical Audit & Verification Report
+# NexTrace — Pre-Release Technical Audit & Verification Report
 
 **Document Version:** 1.0.0-RC1<br/>
 **Audit Date:** October 16, 2026<br/>
 **Auditor:** Senior Release Engineer & Systems Hardening Lead<br/>
-**Target Repository:** `https://github.com/yut3ev/BoundaryX.git`<br/>
+**Target Repository:** `https://github.com/yut3ev/NexTrace.git`<br/>
 **Primary Branch:** `main`
 
 ---
 
 ## 1. Executive Summary & Release Verdict
 
-BoundaryX underwent a rigorous pre-release security, architectural, and cross-platform verification pass. All 5 core product stages (Core Scope Engine, Reconnaissance & Toolchain, Optional Gemini Analyst, Findings & Multi-Format Reporting, and Packaging/Release Pipeline) were audited against the technical specification.
+NexTrace underwent a rigorous pre-release security, architectural, and cross-platform verification pass. All 5 core product stages (Core Scope Engine, Reconnaissance & Toolchain, Optional Gemini Analyst, Findings & Multi-Format Reporting, and Packaging/Release Pipeline) were audited against the technical specification.
 
 | Verification Gate | Required Standard | Observed Result | Status |
 | :--- | :--- | :--- | :--- |
@@ -82,11 +82,11 @@ A comprehensive multi-vector secret scanning audit was conducted across Git hist
 
 ## 5. Toolchain & Adapter Execution
 
-BoundaryX interacts with external tools via strict manifest-driven adapters:
+NexTrace interacts with external tools via strict manifest-driven adapters:
 
 1. **Tool Registry (`config/tool-manifest.yaml`):**
    - Declares official upstream repositories, binary names, detection args, and network classification.
-   - **Zero Silent Downloads:** BoundaryX never auto-downloads external binaries. Missing tools are flagged with an explicit `is_installed: false` status, directing users to official upstream installation instructions.
+   - **Zero Silent Downloads:** NexTrace never auto-downloads external binaries. Missing tools are flagged with an explicit `is_installed: false` status, directing users to official upstream installation instructions.
 2. **Process Supervisor (`ProcessSupervisor`):**
    - Commands are constructed strictly using argv arrays (`List[str]`), completely preventing shell command injection (`shell=False`).
    - Child processes run with scrubbed environments (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `AWS_SECRET_ACCESS_KEY` stripped).
@@ -99,7 +99,7 @@ BoundaryX interacts with external tools via strict manifest-driven adapters:
 The AI Analyst is engineered as an optional assistant operating under strict safety bounds:
 
 1. **No-AI Mode:**
-   - When no Gemini key is provided or offline mode is toggled, BoundaryX functions completely without cloud connectivity using local rule engines.
+   - When no Gemini key is provided or offline mode is toggled, NexTrace functions completely without cloud connectivity using local rule engines.
 2. **Explicit Consent & Redacted Context:**
    - The UI presents a dedicated review modal displaying the exact scrubbed payload before any request is dispatched to Google Gemini APIs.
 3. **Prompt Injection & Untrusted Data Boundaries:**

@@ -1,87 +1,107 @@
-# Product Requirements — BoundaryX
+# Product Requirements — NexTrace
 
 ## 1. Purpose
 
-BoundaryX desktop research workbench لتقليل التكرار في authorized web pentesting وbug bounty. ليس ماسحًا عامًا للإنترنت ولا بديلًا كاملًا عن أدوات proxy/manual testing. القيمة هي ربط scope والأصول والـ traffic والأدلة والخطوات والنتائج في workflow واحدة قابلة للتتبع.
+NexTrace is a desktop workbench for authorized web-application security research. It reduces repetition in bug-bounty and application-security workflows by connecting program scope, assets, imported traffic and API specifications, test planning, evidence, findings, and reporting. It is not a general internet scanner or a replacement for an intercepting proxy and manual testing.
+
+This document describes product intent and workflows; a requirement here is not proof that a feature is fully implemented. Current operations are limited to the capabilities present in the application and its adapters.
 
 ## 2. Personas
 
-- Bug bounty researcher: يدير برامج متعددة، يراجع scope، يستكشف assets، ويكتب تقارير.
-- AppSec tester: يستورد OpenAPI/HAR، يوثق الاختبارات والأدلة، ويعيد الفحص.
-- Maintainer: يضيف adapter/تحديث tool، ويضمن الاختبارات والتراخيص.
+- **Bug bounty researcher:** manages programs, reviews scope, organizes assets, and prepares reports.
+- **AppSec tester:** imports OpenAPI/HAR data, documents tests and evidence, and reviews results.
+- **Maintainer:** develops adapters and integrations while checking tests, safety, and licensing.
 
 ## 3. Main workflows
 
 ### Workflow A — Start a program
-1. Create program and record official policy URL/notes.
+
+1. Create a program and record its official policy URL and notes.
 2. Define include/exclude rules and permitted test intensity.
-3. Validate rules using test strings before saving.
-4. Import assets or start a passive recon job.
-5. Inspect provenance and scope status for every asset.
+3. Validate scope rules against example inputs before saving.
+4. Import assets or use a supported discovery operation.
+5. Review each asset's provenance and scope status.
 
-### Workflow B — Recon run
-1. Select an in-scope program and subset of assets.
-2. Select tool(s) and see exact command/impact/rate limits before an active run.
-3. Engine revalidates every target and redirect immediately before the request.
-4. Watch live job events; cancel/stop all child processes.
-5. Review normalized output, raw-output reference, warnings, duplicates and scope denials.
+### Workflow B — Review discovery or a supported adapter run
 
-### Workflow C — Analyze a possible finding
-1. Choose asset and evidence.
-2. Use local rules or optional Gemini explanation.
-3. Review an explicit hypothesis, confidence, supporting evidence IDs and missing evidence.
-4. Create candidate; run a safe manual verification plan within scope.
-5. Researcher marks verified/false positive only with a reason and evidence.
+1. Select a program and assets for which testing is authorized.
+2. Select an available adapter and review its supported operation, command/options, and expected impact.
+3. Confirm scope and applicable limits before an active operation. Application scope checks are not a universal network firewall; external-process enforcement depends on the adapter and available egress controls.
+4. Follow actual job events and use cancellation where implemented.
+5. Review normalized output, warnings, duplicates, provenance, and scope decisions.
 
-### Workflow D — Report
-1. Select verified finding(s).
-2. Preview sanitized output.
-3. Export Markdown/HTML/JSON locally.
-4. Confirm report does not expose tokens, cookies, account data or secrets.
+Adapter functionality is bounded by the implementation: adapters may support only particular operations and output formats, and some operations may be unavailable or fail closed. NexTrace does not claim that all vulnerability checks or all capabilities of an installed third-party tool are exposed.
+
+### Workflow C — Import traffic or API data
+
+1. Select a supported HAR, OpenAPI/Swagger, CSV, or JSON input.
+2. Review parsed records and any validation or redaction warnings.
+3. Use imported data as local context for planning and documentation.
+
+Import parses data; it does not replay HTTP exchanges, issue the requests represented in the file, or probe listed hosts. Any later active request would be a separate, explicit supported operation subject to scope and authorization controls.
+
+### Workflow D — Review a possible finding
+
+1. Select an asset and available evidence.
+2. Use local rules or optional Gemini assistance where configured.
+3. Review a candidate hypothesis, its confidence, supporting evidence references, and gaps.
+4. Plan safe manual verification within the authorized scope.
+5. Record a review decision with rationale and relevant evidence.
+
+AI-generated suggestions are not observations or verified findings. Optional external AI submission requires explicit user consent.
+
+### Workflow E — Report
+
+1. Select findings and evidence for inclusion.
+2. Preview and review sanitized output.
+3. Export a supported local format.
+4. Check that the report does not disclose credentials, cookies, or unrelated personal data.
 
 ## 4. Functional requirements
 
-- Programs, scope rules, assets, observations, jobs, tool outputs, HTTP exchanges, test hypotheses, findings, evidence, reports, settings and audit events persist in SQLite.
-- Search and filter all normalized records locally.
-- External integrations are optional, discoverable and version-aware.
-- Offline/no-AI mode remains functional.
-- Import/export uses documented schemas and strict limits.
-- Every operation has visible status and recoverable error.
-- App data location and backup/restore are documented.
-- No automatic telemetry.
-- User can cancel jobs and shutdown does not leave child processes running.
+- Store programs, scope rules, assets, jobs, imported data, hypotheses, findings, evidence, reports, settings, and audit events locally where implemented.
+- Provide local search and filtering for supported records.
+- Keep optional integrations discoverable and show unavailable tools clearly.
+- Preserve a usable no-AI workflow.
+- Validate imported data using documented schemas and size/format limits.
+- Make operation status and recoverable errors visible.
+- Document app data location, backup, and restore behavior.
+- Avoid automatic telemetry.
+- Allow job cancellation where supported and avoid orphaned child processes during shutdown.
 
 ## 5. Non-functional requirements
 
-- Linux x86_64 first-class tested target.
-- Architecture separates UI, domain/services, storage, orchestrator and adapters.
-- Type hints and static checks for Python; strict TypeScript; Rust clippy/fmt.
-- DB transactions and migrations; app startup validates migration state.
-- Logs rotated, redacted and local.
-- Accessibility: focus visibility, keyboard support, readable contrast, reduced motion.
-- Responsive layout for smaller desktop windows; no critical UI overflow.
-- Large outputs streamed/chunked rather than loaded unbounded into memory.
-- Graceful behavior if tools/Gemini/Internet are unavailable.
+- Linux x86_64 is a primary development/release target; platform support claims must match actual build and verification evidence.
+- Separate UI, domain/services, storage, orchestration, and adapters.
+- Use Python typing, configured static checks, strict TypeScript, and Rust formatting/linting where configured.
+- Use database transactions and migrations; validate migration state at startup where implemented.
+- Keep logs local, bounded, and redacted.
+- Support keyboard operation, visible focus, readable contrast, and reduced motion where feasible.
+- Keep important workflows usable at smaller desktop window sizes.
+- Bound processing of large inputs and outputs.
+- Degrade clearly when tools, AI, or network access are unavailable.
 
-## 6. Out of scope for initial release
+## 6. Out of scope
 
-- Autonomous exploitation or arbitrary command execution from LLM.
-- General internet-wide scanning, credential stuffing, destructive tests, stealth/evasion.
+- Autonomous exploitation or arbitrary command execution generated by an LLM.
+- Internet-wide scanning, credential stuffing, destructive testing, or stealth/evasion.
 - Automatic account creation, bypassing WAF/CAPTCHA, or accessing unrelated users' data.
-- Cloud sync / multi-tenant service / hosted secret relay.
-- Guaranteeing discovery of vulnerabilities.
-- Bundling every third-party binary by default.
+- Cloud sync, multi-tenant hosted service, or hosted secret relay.
+- Guaranteeing vulnerability discovery or claiming comprehensive testing from a limited adapter set.
+- Silently downloading or installing third-party binaries.
+- Replaying imported traffic as a side effect of import.
 
-## 7. Success metrics
+## 7. Success measures
 
-Collect only locally by default; no telemetry. Evaluate via test fixtures:
-- scope guard rejects all known out-of-scope test cases.
-- no known secret leaks in export/log fixtures.
-- output dedup precision and false-positive rate measured on a seeded labeled dataset.
-- crash/cancel tests leave no child process and mark interrupted jobs accurately.
-- UI critical workflows pass end-to-end tests.
-- reproducible clean build steps documented.
+Evaluate changes with appropriate fixtures and explicitly reported test commands/results; do not present requirements as achieved outcomes. Useful measures include:
 
-## 8. MVP vs release
+- Scope test cases reject known out-of-scope inputs.
+- Export and log fixtures contain no seeded secrets.
+- Adapter parsing handles malformed and partial output safely.
+- Cancellation tests accurately record interrupted work and clean up child processes.
+- Critical UI workflows have tests that reflect actual behavior.
+- Build and verification steps are reproducible and documented with their limitations.
 
-“MVP” is an internal staged build, not a public quality claim. Public release requires core workflows, scope guard, data protection, tests, Linux packaging, third-party license inventory, and honest release notes to be complete.
+## 8. Release maturity
+
+“MVP” is an internal development stage, not a public quality claim. Release notes should distinguish implemented features from planned work and report exactly which checks were run, their environment and results, skipped checks, and known limitations. A successful unit test or build is not evidence that all possible security checks were conducted against real targets.

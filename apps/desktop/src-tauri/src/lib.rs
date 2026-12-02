@@ -537,7 +537,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![ipc_command])
         .build(tauri::generate_context!())
-        .expect("error while building BoundaryX Tauri desktop application");
+        .expect("error while building NexTrace Tauri desktop application");
 
     app.run(move |_app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {

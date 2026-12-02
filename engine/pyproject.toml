@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "boundaryx-engine"
 version = "0.1.1"
-description = "BoundaryX Security Engine: Recon, Scope Enforcement, Authorization Testing & Evidence Vault"
+description = "NexTrace security research engine for scoped reconnaissance, authorization analysis, and evidence management"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.12"
 authors = [
-    {name = "BoundaryX Contributors"}
+    {name = "NexTrace Contributors"}
 ]
 keywords = ["security", "pentesting", "bug-bounty", "recon", "scope-guard", "authorization"]
 

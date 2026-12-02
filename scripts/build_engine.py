@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-BoundaryX Engine Sidecar Packaging Script
+NexTrace Engine Sidecar Packaging Script
 Bundles the Python engine into a standalone binary using PyInstaller for Tauri sidecar packaging.
 """
 
@@ -53,7 +53,7 @@ def build_sidecar(target_name: str | None = None, skip_verify: bool = False) -> 
     binary_name_clean = target_name[:-4] if target_name.endswith(".exe") else target_name
     expected_output = output_dir / target_name
 
-    print(f"[*] Packaging BoundaryX Engine sidecar for target: {target_name}")
+    print(f"[*] Packaging NexTrace Engine sidecar for target: {target_name}")
     print(f"[*] Source entrypoint: {entrypoint}")
     print(f"[*] Destination: {expected_output}")
 
@@ -151,16 +151,16 @@ def build_sidecar(target_name: str | None = None, skip_verify: bool = False) -> 
             text=True,
             timeout=15,
         )
-        if check_proc.returncode != 0 or "BoundaryX Engine OK" not in check_proc.stdout:
+        if check_proc.returncode != 0 or "NexTrace Engine OK" not in check_proc.stdout:
             print(f"[-] Verification failed! stdout: {check_proc.stdout}, stderr: {check_proc.stderr}")
             raise RuntimeError("Engine self-test failed!")
-        print("[+] Engine self-check passed: BoundaryX Engine OK")
+        print("[+] Engine self-check passed: NexTrace Engine OK")
 
     return expected_output
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build BoundaryX Python Engine into Tauri sidecar binary")
+    parser = argparse.ArgumentParser(description="Build NexTrace Python Engine into Tauri sidecar binary")
     parser.add_argument("--target", type=str, default=None, help="Explicit target triple name")
     parser.add_argument("--skip-verify", action="store_true", help="Skip running --ping verification")
     args = parser.parse_args()

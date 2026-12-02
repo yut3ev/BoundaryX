@@ -6,7 +6,7 @@ echo "      BoundaryX DEB Package Verification in Docker       "
 echo "========================================================"
 
 EXPECTED_SHA256="dc4d9f1fca2e2a4c9775abf10c0516bcdf47bb9a21dba814ee95ad63ab05f058"
-DEB_URL="https://github.com/yut3ev/BoundaryX/releases/download/v0.1.1/BoundaryX_0.1.0_amd64.deb"
+DEB_URL="https://github.com/yut3ev/NexTrace/releases/download/v0.1.1/BoundaryX_0.1.0_amd64.deb"
 DEB_FILE="/tmp/BoundaryX_0.1.0_amd64.deb"
 if [ -d "/workspace" ]; then
     DEB_FILE="/workspace/BoundaryX_0.1.0_amd64.deb"

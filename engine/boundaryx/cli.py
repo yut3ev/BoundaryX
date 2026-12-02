@@ -138,7 +138,7 @@ def main() -> None:
         sys.exit(0)
 
     if args.ping:
-        print("BoundaryX Engine OK")
+        print("NexTrace Engine OK")
         sys.exit(0)
 
     # Initialize Repositories
@@ -166,7 +166,7 @@ def main() -> None:
     if args.ipc:
         run_ipc_loop(dispatcher)
     else:
-        print("BoundaryX Engine v0.1.1 ready. Use --ipc for sidecar mode or --help for options.")
+        print("NexTrace Engine v0.1.1 ready. Use --ipc for sidecar mode or --help for options.")
 
 
 if __name__ == "__main__":
