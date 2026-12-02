@@ -1,4 +1,5 @@
 import logging
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -52,6 +53,16 @@ class CommandDispatcher:
         self.event_sink = event_sink
         self.database = database
         self.evidence_repo = evidence_repo
+        self._orchestrator = JobOrchestrator(
+            self.job_repo,
+            self.scope_repo,
+            self.asset_repo,
+            finding_repo=self.finding_repo,
+            evidence_repo=self.evidence_repo,
+            event_sink=self.event_sink,
+        )
+        self._job_threads: Dict[str, threading.Thread] = {}
+        self._job_threads_lock = threading.Lock()
 
         self._handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {
             "ping": self._cmd_ping,
@@ -68,6 +79,8 @@ class CommandDispatcher:
             "jobs.list": self._cmd_jobs_list,
             "jobs.preflight": self._cmd_jobs_preflight,
             "jobs.run": self._cmd_jobs_run,
+            "jobs.cancel": self._cmd_jobs_cancel,
+            "jobs.resume": self._cmd_jobs_resume,
             "database.backup": self._cmd_database_backup,
             "jobs.get": self._cmd_jobs_get,
             "jobs.list_events": self._cmd_jobs_list_events,
@@ -364,21 +377,76 @@ class CommandDispatcher:
         job = Job(program_id=program_id, job_type=job_types[tool_id], status=JobStatus.QUEUED,
                   config_json=dict(config), scope_snapshot_json={"rules": [rule.model_dump() for rule in rules]})
         self.job_repo.create(job)
-        orchestrator = JobOrchestrator(
-            self.job_repo,
-            self.scope_repo,
-            self.asset_repo,
-            finding_repo=self.finding_repo,
-            evidence_repo=self.evidence_repo,
-            event_sink=self.event_sink,
-        )
-        status = orchestrator.run_adapter_job_sync(job, adapter, targets)
-        completed = self.job_repo.get(job.id)
-        if completed is None:
-            raise IPCError("INTERNAL_ERROR", "Job result was not persisted")
-        result = completed.model_dump()
-        result["execution_status"] = status.value
-        return result
+        # Do not block the single IPC reader while an adapter runs. This keeps the
+        # command channel available for cancellation and status/event requests.
+        job.config_json["target_snapshot"] = list(targets)
+        job.config_json["tool_id"] = tool_id
+        self.job_repo.update_config(job.id, job.config_json)
+
+        return self._launch_existing_job(job, adapter, targets)
+
+    def _launch_existing_job(self, job: Job, adapter: Any, targets: List[str]) -> Dict[str, Any]:
+        self.job_repo.update_status(job.id, JobStatus.QUEUED)
+
+        def execute() -> None:
+            try:
+                self._orchestrator.run_adapter_job_sync(job, adapter, targets)
+            finally:
+                with self._job_threads_lock:
+                    self._job_threads.pop(job.id, None)
+
+        worker = threading.Thread(target=execute, name=f"boundaryx-job-{job.id[:8]}", daemon=True)
+        with self._job_threads_lock:
+            self._job_threads[job.id] = worker
+        worker.start()
+        refreshed = self.job_repo.get(job.id)
+        if refreshed is None:
+            raise IPCError("INTERNAL_ERROR", "Job was not persisted")
+        return refreshed.model_dump()
+
+    def _cmd_jobs_resume(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        job_id = payload.get("job_id")
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "job_id is required")
+        job = self.job_repo.get(job_id)
+        if job is None:
+            raise IPCError("NOT_FOUND", "Job does not exist")
+        if job.status not in {JobStatus.QUEUED, JobStatus.INTERRUPTED}:
+            raise IPCError("INVALID_STATE", "Only queued or interrupted jobs can be resumed")
+        tool_id = job.config_json.get("tool_id")
+        targets = job.config_json.get("target_snapshot")
+        if not isinstance(tool_id, str) or not isinstance(targets, list) or not targets:
+            raise IPCError("RESUME_UNAVAILABLE", "Job has no safe adapter and target snapshot")
+        from boundaryx.adapters.registry import ToolRegistry
+        manifest = Path(__file__).resolve().parents[3] / "config" / "tool-manifest.yaml"
+        if not manifest.exists():
+            manifest = Path(__file__).resolve().parents[2] / "config" / "tool-manifest.yaml"
+        adapter = ToolRegistry(manifest).adapters.get(tool_id)
+        if adapter is None or not adapter.detect():
+            raise IPCError("TOOL_NOT_INSTALLED", "The original job tool is not installed")
+        return self._launch_existing_job(job, adapter, [str(target) for target in targets])
+
+    def _cmd_jobs_cancel(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        job_id = payload.get("job_id")
+        if not isinstance(job_id, str) or not job_id.strip():
+            raise IPCError("INVALID_ARGUMENTS", "job_id is required")
+        job = self.job_repo.get(job_id)
+        if job is None:
+            raise IPCError("NOT_FOUND", "Job does not exist")
+        if job.status in {JobStatus.COMPLETED, JobStatus.PARTIAL, JobStatus.FAILED, JobStatus.CANCELLED, JobStatus.INTERRUPTED}:
+            return job.model_dump()
+        if not self._orchestrator.request_cancel(job_id):
+            self.job_repo.update_status(job_id, JobStatus.CANCELLED)
+            self.job_repo.record_event(JobEvent(
+                job_id=job_id,
+                level="warning",
+                event_type="JOB_CANCELLED",
+                message_safe="Queued job cancelled before tool execution",
+            ))
+        cancelled = self.job_repo.get(job_id)
+        if cancelled is None:
+            raise IPCError("INTERNAL_ERROR", "Cancelled job could not be loaded")
+        return cancelled.model_dump()
     def _cmd_jobs_get(self, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         jid = payload.get("job_id")
         if not jid:

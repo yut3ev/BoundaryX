@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { XCircle } from "lucide-react";
-import { Job, JobEvent, Program, ToolStatus } from "../services/ipc";
+import { Job, JobEvent, JobLiveEvent, Program, ToolStatus } from "../services/ipc";
 import { ipc } from "../services/ipc";
 
 interface JobsPageProps {
@@ -28,6 +28,12 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
   const [runNotice, setRunNotice] = useState<string | null>(null);
 
   const selectedJobId = selectedJob?.id;
+
+  useEffect(() => {
+    if (!selectedJobId) return;
+    const current = jobs.find((job) => job.id === selectedJobId);
+    if (current) setSelectedJob(current);
+  }, [jobs, selectedJobId]);
 
   const stageTools: Record<string, string[]> = {
     asset_discovery: ["subfinder", "dnsx"],
@@ -127,6 +133,51 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
       cancelled = true;
     };
   }, [selectedJobId]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void ipc.subscribeToJobEvents((event: JobLiveEvent) => {
+      if (!active || event.job_id !== selectedJobId) return;
+      const liveEvent: JobEvent = {
+        id: event.event_id,
+        job_id: event.job_id || selectedJobId || "",
+        level: event.payload.level || "info",
+        event_type: event.event_type,
+        message_safe: event.payload.message_safe || "",
+        timestamp: event.timestamp,
+        details_redacted_json: event.payload.details_redacted_json || {},
+      };
+      setJobEvents((previous) => previous.some((item) => item.id === liveEvent.id) ? previous : [...previous, liveEvent]);
+      onRefreshJobs();
+    }).then((cleanup) => { unlisten = cleanup; });
+    return () => { active = false; unlisten?.(); };
+  }, [selectedJobId, onRefreshJobs]);
+
+  useEffect(() => {
+    const hasActiveJobs = jobs.some((job) => job.status === "running" || job.status === "validating_scope" || job.status === "cancelling");
+    if (!hasActiveJobs) return;
+    const timer = window.setInterval(onRefreshJobs, 1000);
+    return () => window.clearInterval(timer);
+  }, [jobs, onRefreshJobs]);
+
+  const handleCancel = async (job: Job) => {
+    try {
+      await ipc.sendCommand<Job>("jobs.cancel", { job_id: job.id });
+      onRefreshJobs();
+    } catch (error) {
+      setRunError(error instanceof Error ? error.message : "Unable to cancel job.");
+    }
+  };
+
+  const handleResume = async (job: Job) => {
+    try {
+      await ipc.sendCommand<Job>("jobs.resume", { job_id: job.id });
+      onRefreshJobs();
+    } catch (error) {
+      setRunError(error instanceof Error ? error.message : "Unable to resume job.");
+    }
+  };
 
   return (
     <div className="page-body">
@@ -239,11 +290,21 @@ export const JobsPage: React.FC<JobsPageProps> = ({ program, jobs, onRefreshJobs
                         {isRunning && (
                           <button
                             className="btn btn-danger"
-                            disabled
-                            title="Job cancellation is not yet connected to the engine IPC."
+                            onClick={(event) => { event.stopPropagation(); void handleCancel(job); }}
+                            disabled={job.status === "cancelling"}
+                            title="Cancel this running job"
                             style={{ padding: "2px 6px", fontSize: "0.75rem" }}
                           >
                             <XCircle size={12} /> Cancel
+                          </button>
+                        )}
+                        {(job.status === "queued" || job.status === "interrupted") && (
+                          <button
+                            className="btn btn-secondary"
+                            onClick={(event) => { event.stopPropagation(); void handleResume(job); }}
+                            style={{ padding: "2px 6px", fontSize: "0.75rem" }}
+                          >
+                            Resume
                           </button>
                         )}
                       </td>

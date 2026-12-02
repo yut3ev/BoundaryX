@@ -74,7 +74,7 @@ class JobOrchestrator:
         """Finds any running/queued jobs from previous runs and marks them as interrupted."""
         cur = self.job_repo.db.conn.cursor()
         cur.execute(
-            "SELECT id FROM jobs WHERE status IN ('running', 'validating_scope', 'queued');"
+            "SELECT id FROM jobs WHERE status IN ('running', 'validating_scope');"
         )
         for row in cur.fetchall():
             jid = row[0]
@@ -119,6 +119,9 @@ class JobOrchestrator:
 
         try:
             with self.semaphore:
+                persisted = self.job_repo.get(job.id)
+                if persisted is not None and persisted.status == JobStatus.CANCELLED:
+                    return JobStatus.CANCELLED
                 # 1. Validating Scope
                 self.job_repo.update_status(job.id, JobStatus.VALIDATING_SCOPE)
                 self._emit_event(job.id, "info", "SCOPE_VALIDATION", "Preflight-checking submitted targets against program scope rules...")

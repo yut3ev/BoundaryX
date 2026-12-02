@@ -156,7 +156,10 @@ async fn test_desktop_ipc_to_engine_sidecar_smoke() {
         Some(false),
         "unauthorized-evil.com should NOT be in scope"
     );
-    eprintln!("[smoke test] Out-of-scope evaluation verified: {:?}", out_res);
+    eprintln!(
+        "[smoke test] Out-of-scope evaluation verified: {:?}",
+        out_res
+    );
 
     // 6. Test child process shutdown & cleanup
     eprintln!("[smoke test] Triggering supervisor.shutdown()...");

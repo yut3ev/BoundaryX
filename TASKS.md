@@ -26,6 +26,9 @@
 
 ## Stage 2B — NexTrace execution completion (current request)
 - [x] DONE: Connect the desktop Recon Jobs workflow to `jobs.run`; keep `jobs.preflight` as a separate no-network action. Verified by the desktop production build and engine IPC path.
+- [x] DONE: Run `jobs.run` asynchronously in an engine worker so the IPC channel remains responsive during tool execution.
+- [x] DONE: Add allowlisted `jobs.cancel`, persisted cancellation events, live IPC job events, and a frontend live event trail.
+- [x] DONE: Persist adapter and target snapshots and add `jobs.resume` plus a Resume action for queued/interrupted jobs.
 - [x] DONE: Expose explicit Asset Discovery, Endpoint Discovery, Content Discovery, and Vulnerability Checks stage selection with bounded adapter configuration.
 - [x] DONE: Persist scanner candidate findings with provenance metadata and confidence without auto-verifying them. Covered by `test_scanner_match_is_persisted_as_unverified_candidate`.
 - [x] DONE: Persist redacted raw tool output in the evidence vault and link its Evidence ID to each candidate finding before review. Covered by the orchestrator evidence integration test.
@@ -61,7 +64,8 @@
 ## Latest verified test run
 - Date: 2026-12-02
 - Environment: Ubuntu Sandbox, Python 3.12.3, Node/npm with Vite 5.4.21.
-- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **103 passed, 1 skipped**; `python3 -m pytest tests/test_job_orchestrator.py -q` after Evidence hardening = **5 passed**; `python3 -m compileall -q boundaryx` passed.
+- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **104 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
-- Repository hygiene: `git diff --check` passed.
+- Tauri source: `cargo fmt` passed. `cargo check` could not complete in this Linux sandbox because the host lacks the required `gdk-3.0` system package; no claim of a successful Rust build is made here.
+- Repository hygiene: `git diff --check` passed after the changes.
 - Blocker: OS-level per-process egress enforcement backend is still not implemented; active network tools remain fail-closed by design.

@@ -309,6 +309,13 @@ class JobRepository:
         d["summary_json"] = json.loads(d["summary_json"])
         return Job(**d)
 
+    def update_config(self, job_id: str, config: Dict[str, Any]) -> None:
+        with self.db.transaction() as cur:
+            cur.execute(
+                "UPDATE jobs SET config_json = ? WHERE id = ?;",
+                (json.dumps(config), job_id),
+            )
+
     def list_by_program(self, program_id: str) -> List[Job]:
         cur = self.db.conn.cursor()
         cur.execute("SELECT * FROM jobs WHERE program_id = ? ORDER BY created_at DESC;", (program_id,))

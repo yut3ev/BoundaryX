@@ -4,10 +4,11 @@ import os
 from pathlib import Path
 import signal
 import sys
+import threading
 
 from boundaryx.config import get_default_data_dir, setup_engine_logging
 from boundaryx.ipc.dispatcher import CommandDispatcher
-from boundaryx.ipc.protocol import IPCError, parse_ipc_line, serialize_ipc_response
+from boundaryx.ipc.protocol import IPCError, IPCEvent, parse_ipc_line, serialize_ipc_event, serialize_ipc_response
 from boundaryx.storage.database import Database
 from boundaryx.storage.migrations import MigrationRunner
 from boundaryx.storage.repositories import (
@@ -30,6 +31,25 @@ def run_ipc_loop(dispatcher: CommandDispatcher) -> None:
     and writing serialized JSON responses to STDOUT.
     """
     logger.info("BoundaryX IPC sidecar loop started. Listening on STDIN...")
+    output_lock = threading.Lock()
+
+    def emit_event(event: dict) -> None:
+        ipc_event = IPCEvent(
+            job_id=event.get("job_id"),
+            event_type=event.get("event_type", "JOB_EVENT"),
+            payload={
+                "level": event.get("level", "info"),
+                "message_safe": event.get("message_safe", ""),
+                "details_redacted_json": event.get("details_redacted_json", {}),
+                "timestamp": event.get("timestamp"),
+            },
+        )
+        with output_lock:
+            sys.stdout.write(serialize_ipc_event(ipc_event) + "\n")
+            sys.stdout.flush()
+
+    dispatcher.event_sink = emit_event
+    dispatcher._orchestrator.event_sink = emit_event
 
     # Set up signal handlers for graceful shutdown
     def handle_signal(sig, frame):
@@ -48,8 +68,9 @@ def run_ipc_loop(dispatcher: CommandDispatcher) -> None:
             resp = dispatcher.dispatch(req)
             out_str = serialize_ipc_response(resp)
             # Output directly to stdout followed by newline, then flush
-            sys.stdout.write(out_str + "\n")
-            sys.stdout.flush()
+            with output_lock:
+                sys.stdout.write(out_str + "\n")
+                sys.stdout.flush()
         except IPCError as err:
             err_resp = {
                 "protocol_version": "1.0",
@@ -57,8 +78,9 @@ def run_ipc_loop(dispatcher: CommandDispatcher) -> None:
                 "success": False,
                 "error": err.to_dict(),
             }
-            sys.stdout.write(serialize_ipc_response(err_resp) + "\n")
-            sys.stdout.flush()
+            with output_lock:
+                sys.stdout.write(serialize_ipc_response(err_resp) + "\n")
+                sys.stdout.flush()
         except Exception as err:
             logger.exception("Unexpected error in IPC loop: %s", err)
             err_resp = {
@@ -67,8 +89,9 @@ def run_ipc_loop(dispatcher: CommandDispatcher) -> None:
                 "success": False,
                 "error": {"code": "FATAL_ERROR", "message": str(err)},
             }
-            sys.stdout.write(serialize_ipc_response(err_resp) + "\n")
-            sys.stdout.flush()
+            with output_lock:
+                sys.stdout.write(serialize_ipc_response(err_resp) + "\n")
+                sys.stdout.flush()
 
 
 def main() -> None:

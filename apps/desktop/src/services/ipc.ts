@@ -58,6 +58,19 @@ export interface JobEvent {
   details_redacted_json?: Record<string, unknown>;
 }
 
+export interface JobLiveEvent {
+  event_id: string;
+  job_id?: string;
+  event_type: string;
+  payload: {
+    level?: string;
+    message_safe?: string;
+    details_redacted_json?: Record<string, unknown>;
+    timestamp?: string;
+  };
+  timestamp: string;
+}
+
 export interface Finding {
   id: string;
   program_id: string;
@@ -110,6 +123,13 @@ class IPCClient {
 
     // Fallback: Local storage & memory simulation for development/testing
     return this.mockDispatcher<T>(command, payload);
+  }
+
+  async subscribeToJobEvents(handler: (event: JobLiveEvent) => void): Promise<() => void> {
+    if (!this.isTauriAvailable()) return () => undefined;
+    const { listen } = await import("@tauri-apps/api/event");
+    const unlisten = await listen<JobLiveEvent>("boundaryx://job-event", (event) => handler(event.payload));
+    return unlisten;
   }
 
   private mockDispatcher<T>(command: string, payload: Record<string, any>): T {

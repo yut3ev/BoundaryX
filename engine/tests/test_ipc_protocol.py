@@ -4,7 +4,8 @@ import tempfile
 
 import pytest
 
-from boundaryx.domain.models import Finding, Program
+from boundaryx.domain.enums import JobStatus, JobType
+from boundaryx.domain.models import Finding, Job, Program
 from boundaryx.ipc.dispatcher import CommandDispatcher
 from boundaryx.ipc.protocol import (
     MAX_PAYLOAD_BYTES,
@@ -143,5 +144,33 @@ def test_finding_status_update_requires_reason_and_evidence_for_verification(tmp
         assert review_resp.success is True
         assert review_resp.data["status"] == "false_positive"
         assert review_resp.data["review_reason"] == "Reproduced and ruled out"
+    finally:
+        db.close()
+
+
+def test_ipc_jobs_cancel_marks_queued_job_cancelled(tmp_path: Path):
+    db = Database(tmp_path / "cancel-ipc.db")
+    try:
+        MigrationRunner(db, Path(__file__).resolve().parent.parent / "migrations").run_pending_migrations()
+        programs = ProgramRepository(db)
+        program = programs.create(Program(name="Cancel test"))
+        jobs = JobRepository(db)
+        dispatcher = CommandDispatcher(
+            program_repo=programs,
+            scope_repo=ScopeRuleRepository(db),
+            asset_repo=AssetRepository(db),
+            job_repo=jobs,
+            finding_repo=FindingRepository(db),
+            settings_repo=SettingsRepository(db),
+            audit_repo=AuditRepository(db),
+        )
+        job = jobs.create(Job(program_id=program.id, job_type=JobType.SCOPE_PREFLIGHT, status=JobStatus.QUEUED))
+        response = dispatcher.dispatch(parse_ipc_line(json.dumps({
+            "request_id": "cancel-1",
+            "command": "jobs.cancel",
+            "payload": {"job_id": job.id},
+        })))
+        assert response.success is True
+        assert response.data["status"] == JobStatus.CANCELLED.value
     finally:
         db.close()

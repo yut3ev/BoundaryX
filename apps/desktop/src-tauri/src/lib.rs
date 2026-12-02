@@ -5,7 +5,7 @@ use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use tokio::process::{Child, Command};
 use tokio::sync::{mpsc, oneshot, Mutex};
@@ -27,6 +27,17 @@ pub struct IPCResponse {
     pub data: Option<serde_json::Value>,
     #[serde(default)]
     pub error: Option<serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct IPCEvent {
+    pub protocol_version: String,
+    pub event_id: String,
+    #[serde(default)]
+    pub job_id: Option<String>,
+    pub event_type: String,
+    pub payload: serde_json::Value,
+    pub timestamp: String,
 }
 
 struct PendingRequest {
@@ -61,6 +72,7 @@ pub struct EngineSupervisor {
     child_process: Arc<Mutex<Option<Child>>>,
     startup_lock: Mutex<()>,
     generation: AtomicU64,
+    app_handle: Mutex<Option<AppHandle>>,
 }
 
 impl EngineSupervisor {
@@ -71,7 +83,12 @@ impl EngineSupervisor {
             child_process: Arc::new(Mutex::new(None)),
             startup_lock: Mutex::new(()),
             generation: AtomicU64::new(0),
+            app_handle: Mutex::new(None),
         })
+    }
+
+    pub async fn set_app_handle(&self, app_handle: AppHandle) {
+        *self.app_handle.lock().await = Some(app_handle);
     }
 
     /// Locates the boundaryx-engine executable or Python fallback
@@ -80,13 +97,25 @@ impl EngineSupervisor {
         if let Ok(env_path) = std::env::var("BOUNDARYX_ENGINE_PATH") {
             let p = PathBuf::from(&env_path);
             if p.exists() {
-                let file_name = p.file_name().and_then(|f| f.to_str()).unwrap_or("").to_lowercase();
+                let file_name = p
+                    .file_name()
+                    .and_then(|f| f.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
                 let args = if file_name.starts_with("python") {
-                    vec!["-m".to_string(), "boundaryx.cli".to_string(), "--ipc".to_string()]
+                    vec![
+                        "-m".to_string(),
+                        "boundaryx.cli".to_string(),
+                        "--ipc".to_string(),
+                    ]
                 } else {
                     vec!["--ipc".to_string()]
                 };
-                eprintln!("[supervisor] Using BOUNDARYX_ENGINE_PATH: {} {:?}", p.display(), args);
+                eprintln!(
+                    "[supervisor] Using BOUNDARYX_ENGINE_PATH: {} {:?}",
+                    p.display(),
+                    args
+                );
                 return Ok((p, args));
             }
         }
@@ -118,17 +147,26 @@ impl EngineSupervisor {
             if let Some(exe_dir) = current_exe.parent() {
                 let adjacent_plain = exe_dir.join(plain_bin);
                 if adjacent_plain.exists() {
-                    eprintln!("[supervisor] Found adjacent engine: {}", adjacent_plain.display());
+                    eprintln!(
+                        "[supervisor] Found adjacent engine: {}",
+                        adjacent_plain.display()
+                    );
                     return Ok((adjacent_plain, vec!["--ipc".to_string()]));
                 }
                 let adjacent_triple = exe_dir.join(triple_bin);
                 if adjacent_triple.exists() {
-                    eprintln!("[supervisor] Found adjacent triple engine: {}", adjacent_triple.display());
+                    eprintln!(
+                        "[supervisor] Found adjacent triple engine: {}",
+                        adjacent_triple.display()
+                    );
                     return Ok((adjacent_triple, vec!["--ipc".to_string()]));
                 }
                 let in_binaries = exe_dir.join("binaries").join(triple_bin);
                 if in_binaries.exists() {
-                    eprintln!("[supervisor] Found engine in binaries/: {}", in_binaries.display());
+                    eprintln!(
+                        "[supervisor] Found engine in binaries/: {}",
+                        in_binaries.display()
+                    );
                     return Ok((in_binaries, vec!["--ipc".to_string()]));
                 }
             }
@@ -146,7 +184,10 @@ impl EngineSupervisor {
         for base in &search_dirs {
             let candidate = base.join("binaries").join(triple_bin);
             if candidate.exists() {
-                eprintln!("[supervisor] Found candidate engine in search path: {}", candidate.display());
+                eprintln!(
+                    "[supervisor] Found candidate engine in search path: {}",
+                    candidate.display()
+                );
                 return Ok((candidate, vec!["--ipc".to_string()]));
             }
         }
@@ -163,10 +204,17 @@ impl EngineSupervisor {
 
         for venv_py in &venv_candidates {
             if venv_py.exists() {
-                eprintln!("[supervisor] Falling back to engine venv Python: {}", venv_py.display());
+                eprintln!(
+                    "[supervisor] Falling back to engine venv Python: {}",
+                    venv_py.display()
+                );
                 return Ok((
                     venv_py.clone(),
-                    vec!["-m".to_string(), "boundaryx.cli".to_string(), "--ipc".to_string()],
+                    vec![
+                        "-m".to_string(),
+                        "boundaryx.cli".to_string(),
+                        "--ipc".to_string(),
+                    ],
                 ));
             }
         }
@@ -177,10 +225,17 @@ impl EngineSupervisor {
         #[cfg(not(windows))]
         let sys_python = "python3";
 
-        eprintln!("[supervisor] Falling back to system {}: running module boundaryx.cli --ipc", sys_python);
+        eprintln!(
+            "[supervisor] Falling back to system {}: running module boundaryx.cli --ipc",
+            sys_python
+        );
         Ok((
             PathBuf::from(sys_python),
-            vec!["-m".to_string(), "boundaryx.cli".to_string(), "--ipc".to_string()],
+            vec![
+                "-m".to_string(),
+                "boundaryx.cli".to_string(),
+                "--ipc".to_string(),
+            ],
         ))
     }
 
@@ -200,7 +255,11 @@ impl EngineSupervisor {
         }
 
         let (program, args) = Self::resolve_engine_target()?;
-        eprintln!("[supervisor] Launching engine sidecar: {} {:?}", program.display(), args);
+        eprintln!(
+            "[supervisor] Launching engine sidecar: {} {:?}",
+            program.display(),
+            args
+        );
 
         let mut cmd = Command::new(&program);
         cmd.args(&args)
@@ -242,12 +301,20 @@ impl EngineSupervisor {
 
         // STDOUT reader task
         let pending = Arc::clone(&self.pending_requests);
+        let app_handle = Arc::clone(&self.app_handle);
         tokio::spawn(async move {
             let reader = BufReader::new(child_stdout);
             let mut lines = reader.lines();
             while let Ok(Some(line)) = lines.next_line().await {
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
+                    continue;
+                }
+
+                if let Ok(event) = serde_json::from_str::<IPCEvent>(trimmed) {
+                    if let Some(handle) = app_handle.lock().await.as_ref() {
+                        let _ = handle.emit("boundaryx://job-event", event);
+                    }
                     continue;
                 }
 
@@ -282,7 +349,10 @@ impl EngineSupervisor {
                         }
                     }
                     Err(e) => {
-                        eprintln!("[supervisor stdout] Non-IPC message from engine: {} (raw: {})", e, trimmed);
+                        eprintln!(
+                            "[supervisor stdout] Non-IPC message from engine: {} (raw: {})",
+                            e, trimmed
+                        );
                     }
                 }
             }
@@ -293,9 +363,15 @@ impl EngineSupervisor {
                 "Engine process exited before responding",
             );
             if failed > 0 {
-                eprintln!("[supervisor stdout] Failed {} pending request(s) for exited generation {}", failed, generation);
+                eprintln!(
+                    "[supervisor stdout] Failed {} pending request(s) for exited generation {}",
+                    failed, generation
+                );
             }
-            eprintln!("[supervisor stdout] Engine stdout stream closed for generation {}.", generation);
+            eprintln!(
+                "[supervisor stdout] Engine stdout stream closed for generation {}.",
+                generation
+            );
         });
 
         // STDERR logging task
@@ -351,7 +427,10 @@ impl EngineSupervisor {
         {
             let mut map = self.pending_requests.lock().await;
             if map.contains_key(&request_id) {
-                return Err(format!("Duplicate in-flight IPC request_id: {}", request_id));
+                return Err(format!(
+                    "Duplicate in-flight IPC request_id: {}",
+                    request_id
+                ));
             }
             map.insert(
                 request_id.clone(),
@@ -444,9 +523,14 @@ pub fn run() {
         .manage(supervisor)
         .setup(move |_app| {
             let sup = Arc::clone(&supervisor_clone);
+            let app_handle = _app.handle().clone();
             tauri::async_runtime::spawn(async move {
+                sup.set_app_handle(app_handle).await;
                 if let Err(e) = sup.start().await {
-                    eprintln!("[supervisor init warning] Could not start engine on launch: {}", e);
+                    eprintln!(
+                        "[supervisor init warning] Could not start engine on launch: {}",
+                        e
+                    );
                 }
             });
             Ok(())
@@ -455,17 +539,14 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building BoundaryX Tauri desktop application");
 
-    app.run(move |_app_handle, event| {
-        match event {
-            tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {
-                eprintln!("[desktop] Application exit event detected. Terminating sidecar...");
-                tauri::async_runtime::block_on(supervisor_shutdown.shutdown());
-            }
-            _ => {}
+    app.run(move |_app_handle, event| match event {
+        tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {
+            eprintln!("[desktop] Application exit event detected. Terminating sidecar...");
+            tauri::async_runtime::block_on(supervisor_shutdown.shutdown());
         }
+        _ => {}
     });
 }
-
 
 #[cfg(test)]
 mod supervisor_tests {
@@ -491,11 +572,8 @@ mod supervisor_tests {
             },
         );
 
-        let failed = fail_pending_generation(
-            &mut pending,
-            4,
-            "Engine process exited before responding",
-        );
+        let failed =
+            fail_pending_generation(&mut pending, 4, "Engine process exited before responding");
 
         assert_eq!(failed, 1);
         assert_eq!(
