@@ -1,7 +1,8 @@
 import React from "react";
 import { LayoutDashboard, ShieldAlert, Globe2, Terminal, Network, FileCode2, Bug, FileSpreadsheet, Wrench, Settings } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Program } from "../../services/ipc";
-type NavIcon = React.ComponentType<{ size?: number }>;
+type NavIcon = LucideIcon;
 interface SidebarProps { currentTab:string; onSelectTab:(tab:string)=>void; programs:Program[]; selectedProgramId:string; onSelectProgram:(id:string)=>void; }
 export const Sidebar:React.FC<SidebarProps> = ({currentTab,onSelectTab,programs,selectedProgramId,onSelectProgram}) => {
  const groups: {name:string;items:[string,string,NavIcon][]}[]=[{name:"OPERATIONS",items:[["overview","Command Center",LayoutDashboard],["programs","Programs & Scope",ShieldAlert]]},{name:"INTELLIGENCE",items:[["assets","Attack Surface",Globe2],["jobs","Recon Operations",Terminal],["traffic","Traffic & APIs",Network]]},{name:"ASSESSMENT",items:[["planner","Test Planner",FileCode2],["findings","Vulnerabilities",Bug],["reports","Reports",FileSpreadsheet]]},{name:"SYSTEM",items:[["toolchain","Toolchain",Wrench],["settings","Settings",Settings]]}];
