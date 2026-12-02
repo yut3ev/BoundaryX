@@ -8,6 +8,7 @@ from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherTyp
 from boundaryx.domain.models import Job, JobEvent, Program, ScopeRule
 from boundaryx.ipc.protocol import IPCError, IPCRequest, IPCResponse
 from boundaryx.jobs.orchestrator import JobOrchestrator
+from boundaryx.planning.test_planner import TestPlanner, planned_test_to_dict
 from boundaryx.scope.guard import ScopeGuard
 from boundaryx.storage.database import Database
 from boundaryx.storage.repositories import (
@@ -76,6 +77,7 @@ class CommandDispatcher:
             "scope.delete_rule": self._cmd_scope_delete_rule,
             "scope.evaluate": self._cmd_scope_evaluate,
             "assets.list": self._cmd_assets_list,
+            "planner.plan": self._cmd_planner_plan,
             "jobs.list": self._cmd_jobs_list,
             "jobs.preflight": self._cmd_jobs_preflight,
             "jobs.run": self._cmd_jobs_run,
@@ -219,6 +221,25 @@ class CommandDispatcher:
             raise IPCError("INVALID_ARGUMENTS", "program_id is required")
         assets = self.asset_repo.list_by_program(pid)
         return [a.model_dump() for a in assets]
+
+    def _cmd_planner_plan(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+        pid = payload.get("program_id")
+        if not isinstance(pid, str) or not pid.strip():
+            raise IPCError("INVALID_ARGUMENTS", "program_id is required")
+        if self.program_repo.get(pid) is None:
+            raise IPCError("NOT_FOUND", "Program does not exist")
+        completed = payload.get("completed_test_ids", [])
+        if not isinstance(completed, list) or any(not isinstance(item, str) for item in completed):
+            raise IPCError("INVALID_ARGUMENTS", "completed_test_ids must be an array of strings")
+        if len(completed) > 10000:
+            raise IPCError("INVALID_ARGUMENTS", "At most 10000 completed test IDs may be supplied")
+        assets = self.asset_repo.list_by_program(pid)
+        plan = TestPlanner().plan(
+            assets,
+            completed_test_ids=completed,
+            include_active=bool(payload.get("include_active", True)),
+        )
+        return [planned_test_to_dict(item) for item in plan[:1000]]
 
     def _cmd_jobs_list(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
         pid = payload.get("program_id")
