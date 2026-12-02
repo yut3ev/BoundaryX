@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from boundaryx.storage.database import Database, DatabaseEncryptionError
+from nextrace.storage.database import Database, DatabaseEncryptionError
 
 
 def test_plain_sqlite_remains_backward_compatible(tmp_path: Path):
@@ -35,8 +35,8 @@ def test_encrypted_storage_requires_optional_sqlcipher_driver(tmp_path: Path):
     reason="Optional SQLCipher integration dependency is not installed",
 )
 def test_plain_database_conversion_preserves_data_and_backup(tmp_path: Path):
-    source = tmp_path / "boundaryx.db"
-    backup = tmp_path / "boundaryx-pre-encryption.db"
+    source = tmp_path / "nextrace.db"
+    backup = tmp_path / "nextrace-pre-encryption.db"
     plain = Database(source)
     plain.conn.execute("CREATE TABLE sample (value TEXT)")
     plain.conn.execute("INSERT INTO sample VALUES ('preserved')")

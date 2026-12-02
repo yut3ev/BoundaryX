@@ -5,7 +5,7 @@ import logging
 import zipfile
 from pathlib import Path
 
-from boundaryx.infrastructure.logging import (
+from nextrace.infrastructure.logging import (
     DiagnosticBundle,
     SecretFilter,
     get_logger,
@@ -54,10 +54,10 @@ def test_setup_logging_and_file_creation(tmp_path: Path):
     log_dir = tmp_path / "logs"
     setup_logging(log_dir=log_dir, level="DEBUG", rotation=True)
 
-    test_logger = get_logger("boundaryx.test_logger")
+    test_logger = get_logger("nextrace.test_logger")
     test_logger.info("Test log entry with token=SuperSecret123")
 
-    log_file = log_dir / "boundaryx.log"
+    log_file = log_dir / "nextrace.log"
     assert log_file.exists()
 
     content = log_file.read_text(encoding="utf-8")

@@ -1,12 +1,12 @@
 # Scope Enforcement & Safety Architecture
 
-NexTrace is engineered with a strict **security-first safety model**. Because authorization testing involves interacting with web applications and APIs, NexTrace provides deterministic, fail-safe guardrails to ensure requests are strictly confined to authorized targets, sensitive credentials are never leaked, and testing activities never inadvertently disrupt infrastructure.
+NEXTRACE is engineered with a strict **security-first safety model**. Because authorization testing involves interacting with web applications and APIs, NEXTRACE provides deterministic, fail-safe guardrails to ensure requests are strictly confined to authorized targets, sensitive credentials are never leaked, and testing activities never inadvertently disrupt infrastructure.
 
 ---
 
 ## 1. Scope Rule Matching & Evaluation Algorithm
 
-The `ScopeManager` module (`boundaryx.security.scope`) enforces strict boundary checking. Every target URL must pass validation before any HTTP request is dispatched.
+The `ScopeManager` module (`nextrace.security.scope`) enforces strict boundary checking. Every target URL must pass validation before any HTTP request is dispatched.
 
 ### 1.1 Hostname Canonicalization & Normalization
 
@@ -61,27 +61,27 @@ When evaluating a URL via `ScopeManager.is_in_scope(url)`:
 A common risk during automated security testing is **Server-Side Request Forgery (SSRF) and Client-Side Open Redirection**: an authorized target returns an HTTP redirect (`302 Found`, `301 Moved Permanently`) pointing to an internal infrastructure host (e.g. `http://169.254.169.254/latest/meta-data/` or `http://localhost:8080/admin`).
 
 ### 2.1 Disabling Blind Redirects
-Standard HTTP clients follow redirects automatically. NexTrace explicitly configures HTTPX with:
+Standard HTTP clients follow redirects automatically. NEXTRACE explicitly configures HTTPX with:
 ```python
 follow_redirects = False
 ```
 
 ### 2.2 Independent Hop Verification
 When an HTTP response returns a `3xx` redirect status code:
-1. NexTrace inspects the `Location` header.
+1. NEXTRACE inspects the `Location` header.
 2. Relative redirect targets are resolved against the original URL using `urllib.parse.urljoin`:
    ```python
    target_url = urljoin(original_url, redirect_location)
    ```
 3. The resolved `target_url` is passed through `ScopeManager.validate_redirect(original_url, target_url)`.
 4. If the destination is outside the authorized scope, the execution immediately halts, logs a `ScopeViolationError`, and marks the test as `BLOCKED_BY_SCOPE`.
-5. Under no circumstances will NexTrace follow a redirect to an unverified third-party host or private IP address unless explicitly declared in the scope rules.
+5. Under no circumstances will NEXTRACE follow a redirect to an unverified third-party host or private IP address unless explicitly declared in the scope rules.
 
 ---
 
 ## 3. Token-Bucket Rate Limiting & Concurrency Control
 
-To prevent degrading target systems or triggering anti-automation rate limits, NexTrace implements a thread-safe token-bucket rate limiter in `boundaryx.infrastructure.http.client.HttpClient`.
+To prevent degrading target systems or triggering anti-automation rate limits, NEXTRACE implements a thread-safe token-bucket rate limiter in `nextrace.infrastructure.http.client.HttpClient`.
 
 ### 3.1 Token Bucket Algorithm
 - **Capacity & Refill Rate**: Defined by `rate_limit_rps` (default: 5.0 to 20.0 requests per second).
@@ -104,7 +104,7 @@ To prevent degrading target systems or triggering anti-automation rate limits, N
 
 ## 4. Automated Redaction & Credential Scrubbing
 
-The `RedactionEngine` (`boundaryx.security.redaction`) ensures sensitive credentials, session tokens, and passwords are not leaked into test evidence, reports, or logs.
+The `RedactionEngine` (`nextrace.security.redaction`) ensures sensitive credentials, session tokens, and passwords are not leaked into test evidence, reports, or logs.
 
 ### 4.1 Redacted Headers
 The following HTTP headers are scrubbed by default:
@@ -123,7 +123,7 @@ Query parameters and JSON request/response body keys matching sensitive naming p
 - `sig`, `signature`
 
 ### 4.3 Log Stream Scrubbing (`SecretFilter`)
-Application logs pass through `SecretFilter` (`boundaryx.infrastructure.logging`), which matches and replaces:
+Application logs pass through `SecretFilter` (`nextrace.infrastructure.logging`), which matches and replaces:
 - Bearer tokens: `Bearer [REDACTED]`
 - Basic auth: `Basic [REDACTED]`
 - JSON Web Tokens (JWT): `[REDACTED_JWT]`

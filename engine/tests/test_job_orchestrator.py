@@ -4,13 +4,13 @@ import sys
 import tempfile
 from typing import Any, Dict, List
 
-from boundaryx.adapters.base import ToolAdapter
-from boundaryx.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
-from boundaryx.domain.models import Job, Program, ScopeRule
-from boundaryx.jobs.orchestrator import JobOrchestrator, RateLimiter
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import (
+from nextrace.adapters.base import ToolAdapter
+from nextrace.domain.enums import FindingStatus, JobStatus, JobType, MatcherType, ScopeRuleType
+from nextrace.domain.models import Job, Program, ScopeRule
+from nextrace.jobs.orchestrator import JobOrchestrator, RateLimiter
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import (
     AssetRepository,
     EvidenceRepository,
     FindingRepository,

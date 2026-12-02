@@ -2,7 +2,7 @@
 
 import threading
 
-from boundaryx.security.scope import ScopeManager, ScopeRule, normalize_hostname, normalize_path
+from nextrace.security.scope import ScopeManager, ScopeRule, normalize_hostname, normalize_path
 
 
 def test_normalize_hostname_cases() -> None:

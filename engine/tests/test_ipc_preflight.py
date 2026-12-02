@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from boundaryx.domain.enums import JobStatus, MatcherType, ScopeRuleType
-from boundaryx.domain.models import Program, ScopeRule
-from boundaryx.ipc.dispatcher import CommandDispatcher
-from boundaryx.ipc.protocol import IPCRequest
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import (
+from nextrace.domain.enums import JobStatus, MatcherType, ScopeRuleType
+from nextrace.domain.models import Program, ScopeRule
+from nextrace.ipc.dispatcher import CommandDispatcher
+from nextrace.ipc.protocol import IPCRequest
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import (
     AssetRepository,
     AuditRepository,
     FindingRepository,
@@ -154,7 +154,7 @@ def test_database_backup_ipc_creates_verified_non_overwriting_backup(tmp_path):
         assert backup_path.parent == db.db_path.parent / "backups"
         assert backup_path.exists()
         # The backup contains the same schema and is independently readable.
-        from boundaryx.storage.database import Database
+        from nextrace.storage.database import Database
         copied = Database(backup_path)
         try:
             assert copied.conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] > 0

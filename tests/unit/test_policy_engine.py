@@ -2,16 +2,16 @@
 
 from uuid import uuid4
 
-from boundaryx.domain.identities.models import Identity, RoleType
-from boundaryx.domain.policies.engine import PolicyEngine
-from boundaryx.domain.policies.models import (
+from nextrace.domain.identities.models import Identity, RoleType
+from nextrace.domain.policies.engine import PolicyEngine
+from nextrace.domain.policies.models import (
     ExpectedDecision,
     Policy,
     PolicyAction,
     ResourceSelector,
     SubjectSelector,
 )
-from boundaryx.domain.resources.models import Resource, ResourceType
+from nextrace.domain.resources.models import Resource, ResourceType
 
 
 def test_engine_single_policy_allow() -> None:

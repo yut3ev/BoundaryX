@@ -1,12 +1,12 @@
 import pytest
 
-from boundaryx.domain.enums import MatcherType, ScopeRuleType, ScopeStatus
-from boundaryx.domain.models import ScopeRule
-from boundaryx.http.client import HardenedHttpClient, ScopeDenialError
-from boundaryx.scope.canonicalizer import (
+from nextrace.domain.enums import MatcherType, ScopeRuleType, ScopeStatus
+from nextrace.domain.models import ScopeRule
+from nextrace.http.client import HardenedHttpClient, ScopeDenialError
+from nextrace.scope.canonicalizer import (
     canonicalize_host,
 )
-from boundaryx.scope.guard import ScopeGuard
+from nextrace.scope.guard import ScopeGuard
 
 
 def test_scope_guard_suffix_and_prefix_spoofing():

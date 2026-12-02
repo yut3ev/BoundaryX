@@ -1,6 +1,6 @@
 import pytest
 
-from boundaryx.scope.canonicalizer import (
+from nextrace.scope.canonicalizer import (
     ScopeCanonicalizationError,
     canonicalize_host,
     parse_and_canonicalize_target,

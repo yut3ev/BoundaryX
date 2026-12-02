@@ -1,6 +1,6 @@
-# Contributing to NexTrace
+# Contributing to NEXTRACE
 
-Thanks for helping improve NexTrace. The project values correctness, reproducibility, maintainability and safe defaults over feature count.
+Thanks for helping improve NEXTRACE. The project values correctness, reproducibility, maintainability and safe defaults over feature count.
 
 ## Before opening a PR
 

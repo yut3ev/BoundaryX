@@ -7,19 +7,19 @@ from uuid import uuid4
 
 import pytest
 
-from boundaryx.infrastructure.database.manager import DatabaseManager
-from boundaryx.infrastructure.database.models import (
+from nextrace.infrastructure.database.manager import DatabaseManager
+from nextrace.infrastructure.database.models import (
     IdentityModel,
     ProjectModel,
     ScopeRuleModel,
 )
-from boundaryx.infrastructure.exports import (
+from nextrace.infrastructure.exports import (
     EvidenceExporter,
     ProjectExporter,
     ReportExporter,
     ReportExportError,
 )
-from boundaryx.security.redaction import RedactionEngine
+from nextrace.security.redaction import RedactionEngine
 
 
 def test_report_exporter_14_sections_generation():

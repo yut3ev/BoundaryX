@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from boundaryx.domain.findings.models import (
+from nextrace.domain.findings.models import (
     ConfidenceExplanation,
     ConfidenceLevel,
     Finding,
@@ -10,7 +10,7 @@ from boundaryx.domain.findings.models import (
     FindingSeverity,
     FindingStatus,
 )
-from boundaryx.domain.policies.models import ExpectedDecision
+from nextrace.domain.policies.models import ExpectedDecision
 
 
 def test_finding_enums() -> None:

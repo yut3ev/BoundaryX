@@ -2,13 +2,13 @@
 
 from uuid import UUID, uuid4
 
-from boundaryx.domain.resources.models import (
+from nextrace.domain.resources.models import (
     Resource,
     ResourceType,
     SensitivityLevel,
     TenantMembership,
 )
-from boundaryx.domain.resources.tenant import Tenant
+from nextrace.domain.resources.tenant import Tenant
 
 
 def test_resource_type_enum() -> None:

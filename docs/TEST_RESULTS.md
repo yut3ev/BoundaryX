@@ -1,4 +1,4 @@
-# NexTrace Verified Test Results
+# NEXTRACE Verified Test Results
 
 ## Current workspace verification — December 2, 2026
 
@@ -11,7 +11,7 @@ The following checks were run in a clean project checkout in this session. They 
 | Frontend production build | **Passed** | TypeScript check and Vite 6.4.6 production build. |
 | Desktop/mobile UI smoke | **Passed** | 10 application views at desktop and mobile viewports; local HAR redaction and Markdown/CSV export checks included. |
 | npm dependency audit | **0 vulnerabilities** | Full dependency tree after the Vite security update. |
-| Engine sidecar self-check | **Passed** | Built Linux ARM64 sidecar; `--ping` returned `NexTrace Engine OK`. |
+| Engine sidecar self-check | **Passed** | Built Linux ARM64 sidecar; `--ping` returned `NEXTRACE Engine OK`. |
 | Native Tauri packaging | **Passed** | Linux ARM64 `.deb`, `.rpm`, and `.AppImage` bundles were produced. Packaging is not a runtime installation test. |
 | Rust IPC integration test | **Passed** | Run with the engine development virtualenv on `PATH`; it verifies ping, tool registry, program creation, in/out-of-scope evaluation, and clean shutdown. |
 
@@ -65,8 +65,8 @@ Execution in a pristine Ubuntu container with no pre-existing caches or virtual 
 ```bash
 docker run --rm -v "${PWD}:/repo" ubuntu:24.04 bash -c "
   apt-get update -qq && apt-get install -y -qq git python3 python3-pip python3-venv > /dev/null
-  git clone /repo /tmp/clean-boundaryx
-  cd /tmp/clean-boundaryx
+  git clone /repo /tmp/clean-nextrace
+  cd /tmp/clean-nextrace
   python3 -m venv /tmp/venv
   /tmp/venv/bin/pip install -q --upgrade pip
   /tmp/venv/bin/pip install -q -e ./engine

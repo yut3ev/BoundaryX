@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from boundaryx.domain.evidence.models import (
+from nextrace.domain.evidence.models import (
     Evidence,
     EvidenceType,
     HttpSnapshot,

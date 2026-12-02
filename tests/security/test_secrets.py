@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from boundaryx.security.exceptions import DecryptionError, KeyManagementError, SecurityError
-from boundaryx.security.secrets import SecretManager
+from nextrace.security.exceptions import DecryptionError, KeyManagementError, SecurityError
+from nextrace.security.secrets import SecretManager
 
 
 @pytest.fixture

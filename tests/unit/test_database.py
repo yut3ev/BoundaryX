@@ -1,4 +1,4 @@
-"""Unit tests for BoundaryX database infrastructure layer.
+"""Unit tests for NEXTRACE database infrastructure layer.
 
 Tests all SQLAlchemy ORM models, DatabaseManager lifecycle, pragmas,
 and all repository operations including cascade deletions, hierarchy traversal,
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-from boundaryx.infrastructure.database import (
+from nextrace.infrastructure.database import (
     AuditEventRepository,
     AuthProfileRepository,
     DatabaseManager,
@@ -171,7 +171,7 @@ def test_scope_rule_repository(session: Session):
     rule = scope_repo.create(
         session,
         project_id=proj.id,
-        hostname="api.boundaryx.internal",
+        hostname="api.nextrace.internal",
         port=8443,
         scheme="https",
         path_prefix="/v1",
@@ -185,7 +185,7 @@ def test_scope_rule_repository(session: Session):
     # Query by project
     rules = scope_repo.list_by_project(session, proj.id)
     assert len(rules) == 1
-    assert rules[0].hostname == "api.boundaryx.internal"
+    assert rules[0].hostname == "api.nextrace.internal"
 
     # Update
     updated = scope_repo.update(session, rule.id, is_excluded=True, notes="Excluded temporarily")

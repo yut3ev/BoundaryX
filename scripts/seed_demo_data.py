@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI utility to seed a BoundaryX database with rich demonstration and testing data.
+"""CLI utility to seed a NEXTRACE database with rich demonstration and testing data.
 
 Populates projects, scope boundaries, tenant partitions, user identities,
 resources, authorization policies, test cases, findings, cryptographically-hashed
@@ -20,12 +20,12 @@ from pathlib import Path
 # Ensure src is on sys.path if running directly from repository root
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from boundaryx.domain.findings.models import FindingCategory, FindingSeverity, FindingStatus
-from boundaryx.domain.identities.models import RoleType
-from boundaryx.domain.policies.models import ExpectedDecision, PolicyAction
-from boundaryx.domain.resources.models import ResourceType
-from boundaryx.infrastructure.database.manager import DatabaseManager
-from boundaryx.infrastructure.database.models import (
+from nextrace.domain.findings.models import FindingCategory, FindingSeverity, FindingStatus
+from nextrace.domain.identities.models import RoleType
+from nextrace.domain.policies.models import ExpectedDecision, PolicyAction
+from nextrace.domain.resources.models import ResourceType
+from nextrace.infrastructure.database.manager import DatabaseManager
+from nextrace.infrastructure.database.models import (
     AppSettingModel,
     AuditEventModel,
     AuthenticationProfileModel,
@@ -507,7 +507,7 @@ def seed_database(db_path: Path | str, clean: bool = False) -> None:
         )
         session.add(setting)
 
-    logger.info("Successfully seeded BoundaryX demonstration project '%s' into %s", project.name, db_path)
+    logger.info("Successfully seeded NEXTRACE demonstration project '%s' into %s", project.name, db_path)
     logger.info("  - 1 Project")
     logger.info("  - 2 Scope Rules")
     logger.info("  - 2 Tenants (Alpha Corp, Beta Ltd)")
@@ -525,13 +525,13 @@ def seed_database(db_path: Path | str, clean: bool = False) -> None:
 def main() -> None:
     """Parse arguments and execute seed operation."""
     parser = argparse.ArgumentParser(
-        description="BoundaryX Demo Data Seeder - Populate SQLite database with multi-tenant test data",
+        description="NEXTRACE Demo Data Seeder - Populate SQLite database with multi-tenant test data",
     )
     parser.add_argument(
         "--db",
         type=Path,
-        default=Path("boundaryx_demo.db"),
-        help="Target SQLite database file path (default: boundaryx_demo.db)",
+        default=Path("nextrace_demo.db"),
+        help="Target SQLite database file path (default: nextrace_demo.db)",
     )
     parser.add_argument(
         "--clean",

@@ -1,6 +1,6 @@
-# NexTrace Python Engine
+# NEXTRACE Python Engine
 
-This package supplies the local Python sidecar used by the NexTrace desktop workbench. It includes scope validation, bounded tool adapters, local storage, IPC handling, evidence and finding workflows, and optional assisted analysis. It is not a general internet scanner and does not guarantee vulnerability discovery.
+This package supplies the local Python sidecar used by the NEXTRACE desktop workbench. It includes scope validation, bounded tool adapters, local storage, IPC handling, evidence and finding workflows, and optional assisted analysis. It is not a general internet scanner and does not guarantee vulnerability discovery.
 
 ## Development setup
 
@@ -16,9 +16,9 @@ pytest tests/ -v
 To start the newline-delimited JSON IPC process for a local integration test:
 
 ```bash
-python -m boundaryx.cli --ipc
+python -m nextrace.cli --ipc
 ```
 
 Active third-party tool execution is subject to the adapter's implemented capabilities, program scope, and configured OS-level egress enforcement. Do not use the engine on targets without explicit authorization. Tests run against fixtures and mocks unless a specific integration test states otherwise.
 
-The import package and IPC command retain the legacy `boundaryx` identifier for compatibility; NexTrace is the product name.
+The import package and IPC command retain the legacy `nextrace` identifier for compatibility; NEXTRACE is the product name.

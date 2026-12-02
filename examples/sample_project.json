@@ -1,5 +1,5 @@
 {
-  "format": "boundaryx_project_export",
+  "format": "nextrace_project_export",
   "version": "1.0",
   "exported_at": "2026-10-15T16:30:00Z",
   "include_secrets": false,
@@ -255,7 +255,7 @@
       "http_version": "HTTP/1.1",
       "request_headers": {
         "Host": "crm.cloudflow-example.com",
-        "User-Agent": "BoundaryX-TestEngine/0.1.0",
+        "User-Agent": "NEXTRACE-TestEngine/0.1.0",
         "Accept": "application/json",
         "Authorization": "Bearer [REDACTED_GLOBEX_TOKEN]"
       },

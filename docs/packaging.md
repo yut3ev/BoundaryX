@@ -1,26 +1,26 @@
 # Packaging & Distribution Guide
 
-NexTrace can be packaged into standalone, self-contained desktop binaries for **Windows** and **Linux** using **PyInstaller**. This guide details the build process, specification file architecture, hidden import configuration, and portable runtime modes.
+NEXTRACE can be packaged into standalone, self-contained desktop binaries for **Windows** and **Linux** using **PyInstaller**. This guide details the build process, specification file architecture, hidden import configuration, and portable runtime modes.
 
 ---
 
 ## 1. Packaging Architecture & Spec File Anatomy
 
-The build configuration is defined in [`packaging/boundaryx.spec`](../packaging/boundaryx.spec).
+The build configuration is defined in [`packaging/nextrace.spec`](../packaging/nextrace.spec).
 
 ### 1.1 Data Assets Bundled
-- `src/boundaryx/ui/resources/`: Contains application stylesheets (`styles.py`), dark/light themes (`themes.py`), and styling templates.
+- `src/nextrace/ui/resources/`: Contains application stylesheets (`styles.py`), dark/light themes (`themes.py`), and styling templates.
 - `assets/`: Application icons (`icon.ico`, `icon.png`) and branding artwork.
 - `examples/`: Sample assessment fixtures (`sample_project.json`, `sample_traffic.har`) embedded for offline demonstration.
 
 ### 1.2 Hidden Imports Configuration
-Because NexTrace relies on dynamic imports and modular architectures, the spec file explicitly registers:
+Because NEXTRACE relies on dynamic imports and modular architectures, the spec file explicitly registers:
 - **PySide6**: Qt Core, GUI, Widgets, SVG, Network, and PrintSupport modules.
 - **SQLAlchemy 2.x**: Declarative models, `sqlalchemy.orm`, SQLite dialect (`sqlalchemy.dialects.sqlite.pysqlite`), and comparator plugins.
 - **HTTPX**: `httpcore`, `h11`, `idna`, `certifi`.
 - **Cryptography**: `cryptography.fernet`, OpenSSL backend primitives, PBKDF2 key derivation.
 - **NetworkX**: Graph data structures and algorithms.
-- **NexTrace Internal Modules**: All Domain, Security, Infrastructure, Application, and UI modules.
+- **NEXTRACE Internal Modules**: All Domain, Security, Infrastructure, Application, and UI modules.
 
 ### 1.3 Excluded Modules
 To optimize package size and eliminate unnecessary dependencies, non-desktop packages are excluded:
@@ -32,7 +32,7 @@ To optimize package size and eliminate unnecessary dependencies, non-desktop pac
 
 ### Prerequisites
 1. Python `>= 3.12` (x64) installed and in your `PATH`.
-2. Install NexTrace with development dependencies:
+2. Install NEXTRACE with development dependencies:
    ```powershell
    python -m pip install --upgrade pip setuptools wheel
    pip install -e ".[dev]"
@@ -51,9 +51,9 @@ python scripts/build_windows.py
 
 ### Output Artifacts
 The build produces:
-- `dist/NexTrace/NexTrace.exe`: Standalone application launcher.
-- `dist/NexTrace-0.1.0-windows-x64-portable.zip`: Compressed release archive.
-- `dist/NexTrace-0.1.0-windows-x64-portable.zip.sha256`: SHA-256 integrity checksum.
+- `dist/NEXTRACE/NEXTRACE.exe`: Standalone application launcher.
+- `dist/NEXTRACE-0.1.0-windows-x64-portable.zip`: Compressed release archive.
+- `dist/NEXTRACE-0.1.0-windows-x64-portable.zip.sha256`: SHA-256 integrity checksum.
 
 ---
 
@@ -91,26 +91,26 @@ chmod +x scripts/build_linux.sh
 ```
 
 ### Output Artifacts
-- `dist/NexTrace/NexTrace`: Standalone executable binary.
-- `dist/NexTrace-0.1.0-linux-x64-portable.tar.gz`: Portable compressed archive.
-- `dist/NexTrace-0.1.0-linux-x64-portable.tar.gz.sha256`: SHA-256 integrity checksum.
+- `dist/NEXTRACE/NEXTRACE`: Standalone executable binary.
+- `dist/NEXTRACE-0.1.0-linux-x64-portable.tar.gz`: Portable compressed archive.
+- `dist/NEXTRACE-0.1.0-linux-x64-portable.tar.gz.sha256`: SHA-256 integrity checksum.
 
 ---
 
 ## 4. Portable Mode Runtime
 
 Both Windows and Linux distributions support **Portable Mode**. When running portably:
-- The database (`boundaryx.db`) is stored directly in the application folder rather than `%APPDATA%` or `~/.boundaryx/`.
+- The database (`nextrace.db`) is stored directly in the application folder rather than `%APPDATA%` or `~/.nextrace/`.
 - Application logs (`logs/`) and secret keys (`secrets.json`) remain local to the executable.
 - No registry entries or system environment variables are modified.
 
 To run in portable mode:
 ```bash
 # Windows:
-NexTrace.exe --portable
+NEXTRACE.exe --portable
 
 # Linux:
-./NexTrace --portable
+./NEXTRACE --portable
 ```
 
 ---
@@ -125,7 +125,7 @@ NexTrace.exe --portable
   ```
 
 ### 2. High-DPI Scaling Artifacts on Windows
-- NexTrace automatically sets `Qt.HighDpiScaleFactorRoundingPolicy.PassThrough` in `app.py`. If fonts appear blurred on multi-monitor setups with mixed DPI scaling, ensure Windows display scaling is set to 100% or 125% uniform scaling.
+- NEXTRACE automatically sets `Qt.HighDpiScaleFactorRoundingPolicy.PassThrough` in `app.py`. If fonts appear blurred on multi-monitor setups with mixed DPI scaling, ensure Windows display scaling is set to 100% or 125% uniform scaling.
 
 ### 3. Missing Cryptography OpenSSL C-Extensions
 - Ensure `cryptography` was installed from a pre-built wheel:

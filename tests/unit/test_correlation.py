@@ -2,13 +2,13 @@
 
 from uuid import uuid4
 
-from boundaryx.application.analysis.correlation import (
+from nextrace.application.analysis.correlation import (
     TrafficCorrelator,
 )
-from boundaryx.domain.findings.models import FindingCategory, FindingSeverity
-from boundaryx.domain.identities.models import Identity, RoleType
-from boundaryx.domain.relationships.models import RelationshipConfidence, RelationshipType
-from boundaryx.domain.resources.models import Resource, ResourceType
+from nextrace.domain.findings.models import FindingCategory, FindingSeverity
+from nextrace.domain.identities.models import Identity, RoleType
+from nextrace.domain.relationships.models import RelationshipConfidence, RelationshipType
+from nextrace.domain.resources.models import Resource, ResourceType
 
 
 def test_template_extraction_dynamic_segments() -> None:

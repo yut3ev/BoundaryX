@@ -1,4 +1,4 @@
-# NexTrace Implementation Tracker
+# NEXTRACE Implementation Tracker
 
 > The coding agent must update this file based on actual repository state and test outcomes. Do not mark tasks DONE without evidence.
 
@@ -24,7 +24,7 @@
 - [x] Multi-format traffic/spec importers: HAR 1.2, OpenAPI/Swagger 2.0/3.0 YAML/JSON, raw HTTP, and JSONL with secret redaction and size bounds.
 - [x] Asset diff engine comparing discovery rounds (new, missing, modified).
 
-## Stage 2B — NexTrace execution completion (current request)
+## Stage 2B — NEXTRACE execution completion (current request)
 - [x] DONE: Connect the desktop Recon Jobs workflow to `jobs.run`; keep `jobs.preflight` as a separate no-network action. Verified by the desktop production build and engine IPC path.
 - [x] DONE: Run `jobs.run` asynchronously in an engine worker so the IPC channel remains responsive during tool execution.
 - [x] DONE: Add allowlisted `jobs.cancel`, persisted cancellation events, live IPC job events, and a frontend live event trail.
@@ -37,7 +37,7 @@
 - [ ] IN_PROGRESS: Add opt-in Linux systemd IP allowlist enforcement with self-check and explicit target/resolver addresses; Windows WFP backend and cross-distro production validation remain TODO.
 - [x] DONE: Add real adapters for all currently executable tools listed in the manifest; generic metadata-only fallback remains fail-closed for future tools.
 - [x] DONE: Add integration coverage for candidate persistence and egress denial; stage routing is validated by bounded dispatcher mappings and frontend build.
-- [x] DONE: Keep the dark NexTrace brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
+- [x] DONE: Keep the dark NEXTRACE brand mark and UI copy aligned with the Dark Intelligence Workspace without fabricated operational metrics.
 - [x] DONE: Add truthful motion guidance and live-panel scan styling with reduced-motion support; verified by the desktop production build.
 - [x] DONE: Add deterministic, approval-gated Test Planner recommendations for in-scope assets; planner execution remains behind the existing job and Egress gates.
 - [x] DONE: Add SARIF 2.1.0 report export with severity mapping and evidence/status provenance; expose it in the desktop Reports view.
@@ -70,7 +70,7 @@
 ## Latest verified test run
 - Date: 2026-12-02
 - Environment: Ubuntu Sandbox, Python 3.12.3, Node/npm with Vite 5.4.21.
-- Engine: `ruff check boundaryx tests` passed; `python3 -m pytest tests -q` = **110 passed, 1 skipped**; `python3 -m compileall -q boundaryx` passed.
+- Engine: `ruff check nextrace tests` passed; `python3 -m pytest tests -q` = **110 passed, 1 skipped**; `python3 -m compileall -q nextrace` passed.
 - Desktop frontend: `npm run build` (`tsc && vite build`) passed.
 - Desktop UI smoke: `node scripts/ui-smoke.mjs` passed with 10 pages at desktop and mobile sizes; screenshots written to `apps/desktop/artifacts/ui/`.
 - Tauri source: `cargo fmt -- --check` passed. A GitHub Rust failure was traced to `Arc::clone` being called on a plain Tokio mutex in `EngineSupervisor`; the field is now shared through `Arc<Mutex<...>>`. Local `cargo check` is blocked by missing sandbox GTK/Pango/Cairo development packages, so GitHub CI remains the authoritative compile check for this fix.

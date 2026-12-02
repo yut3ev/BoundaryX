@@ -9,9 +9,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from boundaryx.application.reporting.service import ReportService
-from boundaryx.infrastructure.database.base import Base
-from boundaryx.infrastructure.database.models import (
+from nextrace.application.reporting.service import ReportService
+from nextrace.infrastructure.database.base import Base
+from nextrace.infrastructure.database.models import (
     FindingModel,
     IdentityModel,
     PolicyModel,

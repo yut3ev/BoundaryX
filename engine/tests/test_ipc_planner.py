@@ -1,6 +1,6 @@
-from boundaryx.domain.enums import AssetType, ScopeStatus
-from boundaryx.domain.models import Asset, Program
-from boundaryx.ipc.protocol import IPCRequest
+from nextrace.domain.enums import AssetType, ScopeStatus
+from nextrace.domain.models import Asset, Program
+from nextrace.ipc.protocol import IPCRequest
 from test_ipc_preflight import build_dispatcher
 
 

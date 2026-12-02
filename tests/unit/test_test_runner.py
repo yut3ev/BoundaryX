@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from boundaryx.application.testing.models import (
+from nextrace.application.testing.models import (
     ExecutionMode,
     RequestTemplate,
     TestCaseDefinition,
@@ -13,14 +13,14 @@ from boundaryx.application.testing.models import (
     TestOutcome,
     TestResultStatus,
 )
-from boundaryx.application.testing.runner import TestRunner
-from boundaryx.domain.identities.models import RoleType
-from boundaryx.domain.policies.engine import PolicyEngine
-from boundaryx.domain.policies.models import ExpectedDecision, Policy, PolicyAction, ResourceSelector, SubjectSelector
-from boundaryx.domain.resources.models import ResourceType
-from boundaryx.infrastructure.http.client import HttpClient, HttpResponse
-from boundaryx.security.redaction import RedactionEngine
-from boundaryx.security.scope import ScopeManager, ScopeRule
+from nextrace.application.testing.runner import TestRunner
+from nextrace.domain.identities.models import RoleType
+from nextrace.domain.policies.engine import PolicyEngine
+from nextrace.domain.policies.models import ExpectedDecision, Policy, PolicyAction, ResourceSelector, SubjectSelector
+from nextrace.domain.resources.models import ResourceType
+from nextrace.infrastructure.http.client import HttpClient, HttpResponse
+from nextrace.security.redaction import RedactionEngine
+from nextrace.security.scope import ScopeManager, ScopeRule
 
 
 @pytest.fixture

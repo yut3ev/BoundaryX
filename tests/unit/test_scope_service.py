@@ -7,10 +7,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from boundaryx.application.scope.service import ScopeService
-from boundaryx.infrastructure.database.base import Base
-from boundaryx.security.audit import SCOPE_CHANGED, AuditLogger
-from boundaryx.security.scope import ScopeManager, ScopeRule
+from nextrace.application.scope.service import ScopeService
+from nextrace.infrastructure.database.base import Base
+from nextrace.security.audit import SCOPE_CHANGED, AuditLogger
+from nextrace.security.scope import ScopeManager, ScopeRule
 
 
 @pytest.fixture

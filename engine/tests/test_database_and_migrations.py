@@ -1,11 +1,11 @@
 from pathlib import Path
 import tempfile
 
-from boundaryx.domain.enums import ScopeRuleType
-from boundaryx.domain.models import Program, ScopeRule
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import ProgramRepository, ScopeRuleRepository
+from nextrace.domain.enums import ScopeRuleType
+from nextrace.domain.models import Program, ScopeRule
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import ProgramRepository, ScopeRuleRepository
 
 
 def test_migrations_and_repositories_workflow():

@@ -61,7 +61,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ program, assets, fin
             <button className="workflow-step" onClick={() => onNavigate("planner")}><span className="workflow-icon"><Bug size={16}/></span><span><b>03 · Plan & verify</b><small>Use scoped checks and document evidence.</small></span><ArrowRight size={14}/></button>
             <button className="workflow-step" onClick={() => onNavigate("reports")}><span className="workflow-icon"><FileCheck2 size={16}/></span><span><b>04 · Report findings</b><small>Export only recorded workspace data.</small></span><ArrowRight size={14}/></button>
           </div>
-          <div className="scope-footnote">Active scanner capabilities vary by adapter and OS-level egress policy. NexTrace does not promise automatic vulnerability discovery.</div>
+          <div className="scope-footnote">Active scanner capabilities vary by adapter and OS-level egress policy. NEXTRACE does not promise automatic vulnerability discovery.</div>
         </section>
         <section className="card recent-findings-card">
           <div className="panel-heading"><div><span className="section-kicker">REVIEW QUEUE</span><h3>Recent findings</h3></div><button className="text-action" onClick={() => onNavigate("findings")}>View all <ArrowRight size={13}/></button></div>

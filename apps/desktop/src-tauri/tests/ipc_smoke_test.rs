@@ -1,4 +1,4 @@
-use boundaryx_desktop::EngineSupervisor;
+use nextrace_desktop::EngineSupervisor;
 use std::time::Duration;
 
 #[tokio::test]
@@ -40,8 +40,8 @@ async fn test_desktop_ipc_to_engine_sidecar_smoke() {
     );
     assert_eq!(
         ping_res.get("engine").and_then(|v| v.as_str()),
-        Some("boundaryx"),
-        "Engine name should be boundaryx"
+        Some("nextrace"),
+        "Engine name should be nextrace"
     );
     assert_eq!(
         ping_res.get("version").and_then(|v| v.as_str()),

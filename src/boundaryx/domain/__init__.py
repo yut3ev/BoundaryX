@@ -1,1 +1,0 @@
-"""BoundaryX domain layer."""

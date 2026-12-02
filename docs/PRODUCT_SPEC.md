@@ -1,8 +1,8 @@
-# Product Requirements — NexTrace
+# Product Requirements — NEXTRACE
 
 ## 1. Purpose
 
-NexTrace is a desktop workbench for authorized web-application security research. It reduces repetition in bug-bounty and application-security workflows by connecting program scope, assets, imported traffic and API specifications, test planning, evidence, findings, and reporting. It is not a general internet scanner or a replacement for an intercepting proxy and manual testing.
+NEXTRACE is a desktop workbench for authorized web-application security research. It reduces repetition in bug-bounty and application-security workflows by connecting program scope, assets, imported traffic and API specifications, test planning, evidence, findings, and reporting. It is not a general internet scanner or a replacement for an intercepting proxy and manual testing.
 
 This document describes product intent and workflows; a requirement here is not proof that a feature is fully implemented. Current operations are limited to the capabilities present in the application and its adapters.
 
@@ -30,7 +30,7 @@ This document describes product intent and workflows; a requirement here is not 
 4. Follow actual job events and use cancellation where implemented.
 5. Review normalized output, warnings, duplicates, provenance, and scope decisions.
 
-Adapter functionality is bounded by the implementation: adapters may support only particular operations and output formats, and some operations may be unavailable or fail closed. NexTrace does not claim that all vulnerability checks or all capabilities of an installed third-party tool are exposed.
+Adapter functionality is bounded by the implementation: adapters may support only particular operations and output formats, and some operations may be unavailable or fail closed. NEXTRACE does not claim that all vulnerability checks or all capabilities of an installed third-party tool are exposed.
 
 ### Workflow C — Import traffic or API data
 

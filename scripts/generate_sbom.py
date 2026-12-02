@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-BoundaryX SBOM & License Inventory Generator
+NEXTRACE SBOM & License Inventory Generator
 Generates a dynamic JSON Software Bill of Materials (SBOM) from lockfiles/manifests
 and validates release package integrity with SHA-256 verification.
 """
@@ -53,7 +53,7 @@ def extract_python_dependencies(engine_dir: Path) -> list:
                 for pkg in data.get("package", []):
                     name = pkg.get("name")
                     ver = pkg.get("version")
-                    if name and name != "boundaryx-engine":
+                    if name and name != "nextrace-engine":
                         components.append({
                             "name": name,
                             "version": str(ver),
@@ -73,7 +73,7 @@ def extract_python_dependencies(engine_dir: Path) -> list:
                     current_name = line.split('"')[1]
                 elif line.startswith("version = ") and current_name:
                     ver = line.split('"')[1]
-                    if current_name != "boundaryx-engine":
+                    if current_name != "nextrace-engine":
                         components.append({
                             "name": current_name,
                             "version": ver,
@@ -175,7 +175,7 @@ def extract_cargo_dependencies(tauri_dir: Path) -> list:
                 for pkg in data.get("package", []):
                     name = pkg.get("name")
                     ver = pkg.get("version")
-                    if name and name != "boundaryx-desktop":
+                    if name and name != "nextrace-desktop":
                         key = f"{name}@{ver}"
                         if key not in seen_cargo:
                             seen_cargo.add(key)
@@ -201,7 +201,7 @@ def extract_cargo_dependencies(tauri_dir: Path) -> list:
                 current_name = line.split('"')[1]
             elif line.startswith("version = ") and current_name:
                 ver = line.split('"')[1]
-                if current_name != "boundaryx-desktop":
+                if current_name != "nextrace-desktop":
                     key = f"{current_name}@{ver}"
                     if key not in seen_cargo:
                         seen_cargo.add(key)
@@ -234,22 +234,22 @@ def generate_sbom(output_path: Path | None = None) -> Path:
 
     all_components = [
         {
-            "name": "boundaryx-engine",
+            "name": "nextrace-engine",
             "version": proj_version,
             "type": "application",
             "licenses": [{"license": {"id": "MIT"}}],
-            "description": "BoundaryX Security Engine Sidecar",
+            "description": "NEXTRACE Security Engine Sidecar",
         },
         {
-            "name": "boundaryx-desktop",
+            "name": "nextrace-desktop",
             "version": proj_version,
             "type": "application",
             "licenses": [{"license": {"id": "MIT"}}],
-            "description": "BoundaryX Desktop UI & Tauri Supervisor",
+            "description": "NEXTRACE Desktop UI & Tauri Supervisor",
         },
     ]
 
-    seen = {f"app:boundaryx-engine@{proj_version}", f"app:boundaryx-desktop@{proj_version}"}
+    seen = {f"app:nextrace-engine@{proj_version}", f"app:nextrace-desktop@{proj_version}"}
     for comp in py_comps + npm_comps + cargo_comps:
         key = f"{comp['language']}:{comp['name']}@{comp['version']}"
         if key not in seen:
@@ -259,11 +259,11 @@ def generate_sbom(output_path: Path | None = None) -> Path:
     sbom = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
-        "serialNumber": f"urn:uuid:boundaryx-{proj_version}-sbom",
+        "serialNumber": f"urn:uuid:nextrace-{proj_version}-sbom",
         "version": 1,
         "metadata": {
             "component": {
-                "name": "boundaryx",
+                "name": "nextrace",
                 "version": proj_version,
                 "type": "application",
                 "licenses": [{"license": {"id": "MIT"}}],
@@ -341,7 +341,7 @@ def verify_artifacts(directory: Path):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="BoundaryX SBOM Generator & Release Artifacts Verifier")
+    parser = argparse.ArgumentParser(description="NEXTRACE SBOM Generator & Release Artifacts Verifier")
     parser.add_argument("--output", type=str, default=None, help="Output path for SBOM.json")
     parser.add_argument("--verify-artifacts", type=str, default=None, help="Directory of artifacts to verify")
     args = parser.parse_args()

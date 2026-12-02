@@ -1,6 +1,6 @@
 import pytest
 
-from boundaryx.security.egress import LinuxSystemdEgressBackend, NetworkEgressPolicy
+from nextrace.security.egress import LinuxSystemdEgressBackend, NetworkEgressPolicy
 
 
 @pytest.mark.parametrize("activity", ["active_dns", "active_http", "active_network"])

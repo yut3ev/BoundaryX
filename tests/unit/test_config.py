@@ -1,17 +1,17 @@
-"""Unit tests for BoundaryX configuration and AppSettings."""
+"""Unit tests for NEXTRACE configuration and AppSettings."""
 
 import json
 from pathlib import Path
 
 import pytest
 
-from boundaryx.config.settings import AppSettings, get_settings, set_settings
+from nextrace.config.settings import AppSettings, get_settings, set_settings
 
 
 def test_app_settings_defaults() -> None:
     """Test default values for AppSettings."""
     settings = AppSettings()
-    assert settings.app_name == "BoundaryX"
+    assert settings.app_name == "NEXTRACE"
     assert settings.version == "0.1.1"
     assert settings.log_level == "INFO"
     assert settings.theme == "dark"
@@ -63,7 +63,7 @@ def test_app_settings_save_and_load(tmp_path: Path) -> None:
     """Test serializing AppSettings to JSON and reloading it."""
     config_file = tmp_path / "subdir" / "settings.json"
     original = AppSettings(
-        app_name="BoundaryX Test",
+        app_name="NEXTRACE Test",
         log_level="DEBUG",
         theme="light",
         font_scale=1.2,
@@ -78,7 +78,7 @@ def test_app_settings_save_and_load(tmp_path: Path) -> None:
     # Verify JSON structure
     with open(config_file, encoding="utf-8") as f:
         data = json.load(f)
-    assert data["app_name"] == "BoundaryX Test"
+    assert data["app_name"] == "NEXTRACE Test"
     assert data["theme"] == "light"
     assert data["max_concurrency"] == 25
     assert data["proxy_url"] == "http://127.0.0.1:8080"
@@ -105,7 +105,7 @@ def test_app_settings_ensure_directories(tmp_path: Path) -> None:
     """Test that ensure_directories creates required directories."""
     settings = AppSettings(
         portable_mode=True,
-        db_path=tmp_path / "test_data" / "boundaryx.db",
+        db_path=tmp_path / "test_data" / "nextrace.db",
         backup_dir=tmp_path / "test_backups",
         export_dir=tmp_path / "test_exports",
         log_dir=tmp_path / "test_logs",
@@ -119,6 +119,6 @@ def test_app_settings_ensure_directories(tmp_path: Path) -> None:
 
 def test_get_and_set_settings() -> None:
     """Test global settings getter and setter functions."""
-    custom = AppSettings(app_name="CustomBoundaryX")
+    custom = AppSettings(app_name="CustomNEXTRACE")
     set_settings(custom)
-    assert get_settings().app_name == "CustomBoundaryX"
+    assert get_settings().app_name == "CustomNEXTRACE"

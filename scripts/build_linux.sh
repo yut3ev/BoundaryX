@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# BoundaryX Linux Build and Packaging Script
+# NEXTRACE Linux Build and Packaging Script
 #
 # Builds standalone desktop distribution for Linux (x86_64) using PyInstaller,
 # bundles Qt libraries, packages tar.gz distribution, and produces SHA-256 digests.
@@ -10,12 +10,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-SPEC_FILE="${PROJECT_ROOT}/packaging/boundaryx.spec"
+SPEC_FILE="${PROJECT_ROOT}/packaging/nextrace.spec"
 DIST_DIR="${PROJECT_ROOT}/dist"
 BUILD_DIR="${PROJECT_ROOT}/build"
 VERSION="0.1.0"
 
-echo "=== BoundaryX Linux Packaging Utility v${VERSION} ==="
+echo "=== NEXTRACE Linux Packaging Utility v${VERSION} ==="
 echo "Project Root: ${PROJECT_ROOT}"
 
 # 1. Prerequisite verification
@@ -63,8 +63,8 @@ python3 -m PyInstaller \
     --log-level INFO \
     "${SPEC_FILE}"
 
-BUNDLE_DIR="${DIST_DIR}/BoundaryX"
-BINARY_PATH="${BUNDLE_DIR}/BoundaryX"
+BUNDLE_DIR="${DIST_DIR}/NEXTRACE"
+BINARY_PATH="${BUNDLE_DIR}/NEXTRACE"
 
 if [ ! -f "${BINARY_PATH}" ]; then
     echo "Error: Binary was not created at expected location: ${BINARY_PATH}" >&2
@@ -76,10 +76,10 @@ echo "Binary successfully created at: ${BINARY_PATH}"
 
 # 4. Package portable tar.gz archive
 echo "--> Creating portable release archive..."
-TAR_FILE="${DIST_DIR}/BoundaryX-${VERSION}-linux-x64-portable.tar.gz"
+TAR_FILE="${DIST_DIR}/NEXTRACE-${VERSION}-linux-x64-portable.tar.gz"
 
 cd "${DIST_DIR}"
-tar -czf "${TAR_FILE}" BoundaryX/
+tar -czf "${TAR_FILE}" NEXTRACE/
 
 # 5. Generate SHA-256 Checksum
 echo "--> Calculating SHA-256 checksum..."

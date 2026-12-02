@@ -2,8 +2,8 @@
 
 from uuid import UUID, uuid4
 
-from boundaryx.domain.identities.models import Identity, RoleType
-from boundaryx.domain.policies.models import (
+from nextrace.domain.identities.models import Identity, RoleType
+from nextrace.domain.policies.models import (
     ExpectedDecision,
     Policy,
     PolicyAction,
@@ -13,7 +13,7 @@ from boundaryx.domain.policies.models import (
     ResourceSelector,
     SubjectSelector,
 )
-from boundaryx.domain.resources.models import Resource, ResourceType
+from nextrace.domain.resources.models import Resource, ResourceType
 
 
 def test_policy_enums() -> None:

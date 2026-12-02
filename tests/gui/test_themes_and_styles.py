@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
-from boundaryx.ui.resources.styles import (
+from nextrace.ui.resources.styles import (
     apply_button_class,
     apply_label_class,
     generate_stylesheet,
 )
-from boundaryx.ui.resources.themes import (
+from nextrace.ui.resources.themes import (
     DARK_PALETTE,
     LIGHT_PALETTE,
     ThemeMode,

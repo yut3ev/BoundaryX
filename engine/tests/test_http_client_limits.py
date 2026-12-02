@@ -3,7 +3,7 @@ import socket
 
 import pytest
 
-from boundaryx.http.client import HardenedHttpClient, ResponseTooLargeError, ScopeDenialError
+from nextrace.http.client import HardenedHttpClient, ResponseTooLargeError, ScopeDenialError
 
 
 def test_http_response_reader_enforces_limit_before_full_read():

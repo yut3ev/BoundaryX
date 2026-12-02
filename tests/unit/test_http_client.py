@@ -2,7 +2,7 @@
 
 import pytest
 
-from boundaryx.infrastructure.http import (
+from nextrace.infrastructure.http import (
     HttpClient,
     HttpRequestConfig,
     HttpResponse,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build script to package BoundaryX as a standalone Windows executable using PyInstaller.
+"""Build script to package NEXTRACE as a standalone Windows executable using PyInstaller.
 
 Performs prerequisite verification, cleans build caches, executes PyInstaller with
 the project specification file, packages portable zip distributions, and computes
@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SPEC_FILE = PROJECT_ROOT / "packaging" / "boundaryx.spec"
+SPEC_FILE = PROJECT_ROOT / "packaging" / "nextrace.spec"
 DIST_DIR = PROJECT_ROOT / "dist"
 BUILD_DIR = PROJECT_ROOT / "build"
 
@@ -79,7 +79,7 @@ def clean_build_artifacts() -> None:
 
 def build_executable(clean: bool = True, debug: bool = False) -> Path:
     """Invoke PyInstaller to build the Windows distribution."""
-    print(f"--> Building BoundaryX using spec: {SPEC_FILE}")
+    print(f"--> Building NEXTRACE using spec: {SPEC_FILE}")
 
     if not SPEC_FILE.exists():
         print(f"Error: Specification file not found at {SPEC_FILE}")
@@ -111,8 +111,8 @@ def build_executable(clean: bool = True, debug: bool = False) -> Path:
         print(f"Error: PyInstaller build failed with exit code {result.returncode}")
         sys.exit(result.returncode)
 
-    output_dir = DIST_DIR / "BoundaryX"
-    exe_path = output_dir / "BoundaryX.exe"
+    output_dir = DIST_DIR / "NEXTRACE"
+    exe_path = output_dir / "NEXTRACE.exe"
 
     if not exe_path.exists():
         print(f"Error: Expected executable not found at {exe_path}")
@@ -125,14 +125,14 @@ def build_executable(clean: bool = True, debug: bool = False) -> Path:
 def create_portable_zip(bundle_dir: Path, version: str = "0.1.0") -> Path:
     """Create a standalone portable ZIP package of the application bundle."""
     print("--> Packaging portable release archive...")
-    zip_filename = DIST_DIR / f"BoundaryX-{version}-windows-x64-portable.zip"
+    zip_filename = DIST_DIR / f"NEXTRACE-{version}-windows-x64-portable.zip"
 
     with zipfile.ZipFile(zip_filename, "w", zipfile.ZIP_DEFLATED) as zipf:
         for root, _, files in os.walk(bundle_dir):
             for file in files:
                 file_path = Path(root) / file
                 rel_path = file_path.relative_to(bundle_dir)
-                zipf.write(file_path, arcname=str(Path("BoundaryX") / rel_path))
+                zipf.write(file_path, arcname=str(Path("NEXTRACE") / rel_path))
 
     checksum = calculate_sha256(zip_filename)
     checksum_file = zip_filename.with_suffix(".zip.sha256")
@@ -147,7 +147,7 @@ def create_portable_zip(bundle_dir: Path, version: str = "0.1.0") -> Path:
 def main() -> None:
     """Main CLI entry point for build script."""
     parser = argparse.ArgumentParser(
-        description="BoundaryX Windows Packaging Utility",
+        description="NEXTRACE Windows Packaging Utility",
     )
     parser.add_argument(
         "--no-clean",

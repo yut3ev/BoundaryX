@@ -91,10 +91,10 @@ impl EngineSupervisor {
         *self.app_handle.lock().await = Some(app_handle);
     }
 
-    /// Locates the boundaryx-engine executable or Python fallback
+    /// Locates the nextrace-engine executable or Python fallback
     pub fn resolve_engine_target() -> Result<(PathBuf, Vec<String>), String> {
         // 1. Explicit environment override
-        if let Ok(env_path) = std::env::var("BOUNDARYX_ENGINE_PATH") {
+        if let Ok(env_path) = std::env::var("NEXTRACE_ENGINE_PATH") {
             let p = PathBuf::from(&env_path);
             if p.exists() {
                 let file_name = p
@@ -105,14 +105,14 @@ impl EngineSupervisor {
                 let args = if file_name.starts_with("python") {
                     vec![
                         "-m".to_string(),
-                        "boundaryx.cli".to_string(),
+                        "nextrace.cli".to_string(),
                         "--ipc".to_string(),
                     ]
                 } else {
                     vec!["--ipc".to_string()]
                 };
                 eprintln!(
-                    "[supervisor] Using BOUNDARYX_ENGINE_PATH: {} {:?}",
+                    "[supervisor] Using NEXTRACE_ENGINE_PATH: {} {:?}",
                     p.display(),
                     args
                 );
@@ -122,25 +122,28 @@ impl EngineSupervisor {
 
         // Determine platform target triplet
         #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-        let triple_bin = "boundaryx-engine-x86_64-pc-windows-msvc.exe";
+        let triple_bin = "nextrace-engine-x86_64-pc-windows-msvc.exe";
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        let triple_bin = "boundaryx-engine-x86_64-unknown-linux-gnu";
+        let triple_bin = "nextrace-engine-x86_64-unknown-linux-gnu";
+        #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+        let triple_bin = "nextrace-engine-aarch64-unknown-linux-gnu";
         #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
-        let triple_bin = "boundaryx-engine-x86_64-apple-darwin";
+        let triple_bin = "nextrace-engine-x86_64-apple-darwin";
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        let triple_bin = "boundaryx-engine-aarch64-apple-darwin";
+        let triple_bin = "nextrace-engine-aarch64-apple-darwin";
         #[cfg(not(any(
             all(target_os = "windows", target_arch = "x86_64"),
             all(target_os = "linux", target_arch = "x86_64"),
+            all(target_os = "linux", target_arch = "aarch64"),
             all(target_os = "macos", target_arch = "x86_64"),
             all(target_os = "macos", target_arch = "aarch64")
         )))]
-        let triple_bin = "boundaryx-engine";
+        let triple_bin = "nextrace-engine";
 
         #[cfg(windows)]
-        let plain_bin = "boundaryx-engine.exe";
+        let plain_bin = "nextrace-engine.exe";
         #[cfg(not(windows))]
-        let plain_bin = "boundaryx-engine";
+        let plain_bin = "nextrace-engine";
 
         // 2. Next to running executable (installed package / bundle)
         if let Ok(current_exe) = std::env::current_exe() {
@@ -212,7 +215,7 @@ impl EngineSupervisor {
                     venv_py.clone(),
                     vec![
                         "-m".to_string(),
-                        "boundaryx.cli".to_string(),
+                        "nextrace.cli".to_string(),
                         "--ipc".to_string(),
                     ],
                 ));
@@ -226,20 +229,20 @@ impl EngineSupervisor {
         let sys_python = "python3";
 
         eprintln!(
-            "[supervisor] Falling back to system {}: running module boundaryx.cli --ipc",
+            "[supervisor] Falling back to system {}: running module nextrace.cli --ipc",
             sys_python
         );
         Ok((
             PathBuf::from(sys_python),
             vec![
                 "-m".to_string(),
-                "boundaryx.cli".to_string(),
+                "nextrace.cli".to_string(),
                 "--ipc".to_string(),
             ],
         ))
     }
 
-    /// Spawns the boundaryx-engine child process and hooks up stdio piping
+    /// Spawns the nextrace-engine child process and hooks up stdio piping
     pub async fn start(self: &Arc<Self>) -> Result<(), String> {
         // Serialize startup so simultaneous UI requests cannot spawn duplicate sidecars.
         let _startup_guard = self.startup_lock.lock().await;
@@ -313,7 +316,7 @@ impl EngineSupervisor {
 
                 if let Ok(event) = serde_json::from_str::<IPCEvent>(trimmed) {
                     if let Some(handle) = app_handle.lock().await.as_ref() {
-                        let _ = handle.emit("boundaryx://job-event", event);
+                        let _ = handle.emit("nextrace://job-event", event);
                     }
                     continue;
                 }
@@ -537,7 +540,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![ipc_command])
         .build(tauri::generate_context!())
-        .expect("error while building NexTrace Tauri desktop application");
+        .expect("error while building NEXTRACE Tauri desktop application");
 
     app.run(move |_app_handle, event| match event {
         tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit => {

@@ -3,14 +3,14 @@ import tempfile
 
 import pytest
 
-from boundaryx.domain.enums import FindingStatus
-from boundaryx.domain.models import Finding, Program
-from boundaryx.findings.dedup import DuplicateDetector
-from boundaryx.findings.service import FindingService, FindingTransitionError
-from boundaryx.reporting.generator import ReportGenerator
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import FindingRepository, ProgramRepository
+from nextrace.domain.enums import FindingStatus
+from nextrace.domain.models import Finding, Program
+from nextrace.findings.dedup import DuplicateDetector
+from nextrace.findings.service import FindingService, FindingTransitionError
+from nextrace.reporting.generator import ReportGenerator
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import FindingRepository, ProgramRepository
 
 
 def test_finding_state_transitions():
@@ -121,7 +121,7 @@ def test_report_generator_sarif_preserves_finding_provenance():
     payload = __import__("json").loads(generator.generate_sarif([finding]))
     result = payload["runs"][0]["results"][0]
     assert payload["version"] == "2.1.0"
-    assert result["ruleId"] == "boundaryx/BOLA"
+    assert result["ruleId"] == "nextrace/BOLA"
     assert result["properties"]["evidence_ids"] == ["evidence-1"]
-    assert result["properties"]["boundaryx_status"] == "candidate"
+    assert result["properties"]["nextrace_status"] == "candidate"
     assert result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] == "asset-1"

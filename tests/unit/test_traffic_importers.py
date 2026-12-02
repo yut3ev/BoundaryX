@@ -1,11 +1,11 @@
-"""Unit tests for traffic importers (HAR 1.2, Raw HTTP, and BoundaryX JSON)."""
+"""Unit tests for traffic importers (HAR 1.2, Raw HTTP, and NEXTRACE JSON)."""
 
 import json
 from pathlib import Path
 from uuid import uuid4
 
-from boundaryx.infrastructure.imports import (
-    BoundaryXImporter,
+from nextrace.infrastructure.imports import (
+    NEXTRACEImporter,
     HarImporter,
     RawHttpImporter,
 )
@@ -138,14 +138,14 @@ Cookie: session=xyz123
     assert rec["status_code"] == 0
 
 
-def test_boundaryx_importer_and_schema(tmp_path: Path):
+def test_nextrace_importer_and_schema(tmp_path: Path):
     project_id = uuid4()
-    importer = BoundaryXImporter()
+    importer = NEXTRACEImporter()
     schema = importer.get_schema()
     assert "records" in schema["required"]
 
     valid_payload = {
-        "boundaryx_version": "1.0",
+        "nextrace_version": "1.0",
         "exported_at": "2026-10-15T12:00:00Z",
         "records": [
             {
@@ -157,7 +157,7 @@ def test_boundaryx_importer_and_schema(tmp_path: Path):
             }
         ],
     }
-    json_file = tmp_path / "boundaryx_traffic.json"
+    json_file = tmp_path / "nextrace_traffic.json"
     json_file.write_text(json.dumps(valid_payload), encoding="utf-8")
 
     res = importer.import_file(json_file, project_id)
@@ -166,4 +166,4 @@ def test_boundaryx_importer_and_schema(tmp_path: Path):
     rec = res.records[0]
     assert rec["method"] == "GET"
     assert rec["url"] == "https://target.com/items/42"
-    assert rec["source"] == "boundaryx"
+    assert rec["source"] == "nextrace"

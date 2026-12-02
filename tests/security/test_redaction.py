@@ -2,7 +2,7 @@
 
 import json
 
-from boundaryx.security.redaction import RedactionEngine, RedactionRule
+from nextrace.security.redaction import RedactionEngine, RedactionRule
 
 
 def test_default_rules_exist() -> None:

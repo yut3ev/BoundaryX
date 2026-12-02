@@ -2,20 +2,20 @@
 
 from uuid import uuid4
 
-from boundaryx.domain.evidence.models import Evidence, EvidenceType, HttpSnapshot
-from boundaryx.domain.findings.confidence import (
+from nextrace.domain.evidence.models import Evidence, EvidenceType, HttpSnapshot
+from nextrace.domain.findings.confidence import (
     ConfidenceEvaluator,
     FindingEvaluationContext,
 )
-from boundaryx.domain.findings.models import (
+from nextrace.domain.findings.models import (
     ConfidenceExplanation,
     ConfidenceLevel,
     Finding,
     FindingCategory,
     FindingSeverity,
 )
-from boundaryx.domain.policies.models import ExpectedDecision, Policy, PolicyAction
-from boundaryx.domain.resources.models import Resource, ResourceType
+from nextrace.domain.policies.models import ExpectedDecision, Policy, PolicyAction
+from nextrace.domain.resources.models import Resource, ResourceType
 
 
 def test_confidence_evaluator_high_confidence() -> None:

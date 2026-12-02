@@ -1,14 +1,14 @@
-"""Widget and interaction tests for BoundaryX core UI pages."""
+"""Widget and interaction tests for NEXTRACE core UI pages."""
 
 from __future__ import annotations
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from boundaryx.infrastructure.database.manager import DatabaseManager
-from boundaryx.infrastructure.database.models import Base
-from boundaryx.security.scope import ScopeManager, ScopeRule
-from boundaryx.ui.pages import (
+from nextrace.infrastructure.database.manager import DatabaseManager
+from nextrace.infrastructure.database.models import Base
+from nextrace.security.scope import ScopeManager, ScopeRule
+from nextrace.ui.pages import (
     IdentitiesPage,
     OverviewPage,
     PoliciesPage,

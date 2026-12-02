@@ -5,14 +5,14 @@ from uuid import uuid4
 
 import pytest
 
-from boundaryx.application.projects import (
+from nextrace.application.projects import (
     ConfirmationRequiredError,
     ProjectNotFoundError,
     ProjectService,
 )
-from boundaryx.infrastructure.database.manager import DatabaseManager
-from boundaryx.infrastructure.database.models import FindingModel, IdentityModel
-from boundaryx.security.audit import AuditLogger
+from nextrace.infrastructure.database.manager import DatabaseManager
+from nextrace.infrastructure.database.models import FindingModel, IdentityModel
+from nextrace.security.audit import AuditLogger
 
 
 @pytest.fixture

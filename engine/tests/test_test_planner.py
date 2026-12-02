@@ -1,6 +1,6 @@
-from boundaryx.domain.enums import AssetType, ScopeStatus
-from boundaryx.domain.models import Asset
-from boundaryx.planning.test_planner import TestPlanner, planned_test_to_dict
+from nextrace.domain.enums import AssetType, ScopeStatus
+from nextrace.domain.models import Asset
+from nextrace.planning.test_planner import TestPlanner, planned_test_to_dict
 
 
 def asset(value: str, asset_type: AssetType, status: ScopeStatus, importance: int = 1) -> Asset:

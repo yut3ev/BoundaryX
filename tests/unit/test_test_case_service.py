@@ -8,25 +8,25 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from boundaryx.application.testing.models import (
+from nextrace.application.testing.models import (
     ExecutionMode,
     RequestTemplate,
     TestCaseDefinition,
     TestOutcome,
     TestResultStatus,
 )
-from boundaryx.application.testing.runner import TestRunner
-from boundaryx.application.testing.service import TestCaseService
-from boundaryx.domain.policies.engine import PolicyEngine
-from boundaryx.infrastructure.database.base import Base
-from boundaryx.infrastructure.database.models import (
+from nextrace.application.testing.runner import TestRunner
+from nextrace.application.testing.service import TestCaseService
+from nextrace.domain.policies.engine import PolicyEngine
+from nextrace.infrastructure.database.base import Base
+from nextrace.infrastructure.database.models import (
     IdentityModel,
     PolicyModel,
     ProjectModel,
     ResourceModel,
 )
-from boundaryx.infrastructure.http.client import HttpClient, HttpResponse
-from boundaryx.security.scope import ScopeManager, ScopeRule
+from nextrace.infrastructure.http.client import HttpClient, HttpResponse
+from nextrace.security.scope import ScopeManager, ScopeRule
 
 
 @pytest.fixture

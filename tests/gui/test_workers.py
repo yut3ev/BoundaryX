@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from PySide6.QtCore import QCoreApplication, QThreadPool
 
-from boundaryx.workers import (
+from nextrace.workers import (
     GenericWorker,
     ThreadedTask,
     WorkerSignals,

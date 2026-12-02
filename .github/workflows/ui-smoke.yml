@@ -1,4 +1,4 @@
-name: NexTrace Desktop UI Smoke & Screenshots
+name: NEXTRACE Desktop UI Smoke & Screenshots
 
 on:
   push:
@@ -40,13 +40,13 @@ jobs:
       - name: Start production preview
         working-directory: apps/desktop
         run: |
-          npm run preview -- --host 127.0.0.1 > /tmp/boundaryx-vite-preview.log 2>&1 &
-          echo $! > /tmp/boundaryx-vite-preview.pid
+          npm run preview -- --host 127.0.0.1 > /tmp/nextrace-vite-preview.log 2>&1 &
+          echo $! > /tmp/nextrace-vite-preview.pid
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/boundaryx-vite-preview.log
+          cat /tmp/nextrace-vite-preview.log
           exit 1
 
       - name: Visit every page at desktop and mobile sizes
@@ -57,7 +57,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: boundaryx-ui-screenshots
+          name: nextrace-ui-screenshots
           path: apps/desktop/artifacts/ui/
           if-no-files-found: warn
           retention-days: 14

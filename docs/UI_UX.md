@@ -1,4 +1,4 @@
-# NexTrace — UI / UX Specification
+# NEXTRACE — UI / UX Specification
 
 ## Visual direction
 

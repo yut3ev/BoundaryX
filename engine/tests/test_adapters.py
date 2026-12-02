@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from boundaryx.adapters.httpx import HttpxAdapter
-from boundaryx.adapters.dnsx import DnsxAdapter
-from boundaryx.adapters.registry import ToolRegistry
-from boundaryx.adapters.subfinder import SubfinderAdapter
+from nextrace.adapters.httpx import HttpxAdapter
+from nextrace.adapters.dnsx import DnsxAdapter
+from nextrace.adapters.registry import ToolRegistry
+from nextrace.adapters.subfinder import SubfinderAdapter
 
 
 def test_subfinder_adapter_argv_and_parsing():
@@ -77,7 +77,7 @@ def test_tool_registry_manifest_loading():
 
 
 def test_generic_cli_adapter_refuses_unsafe_fallback_execution():
-    from boundaryx.adapters.registry import GenericCliAdapter
+    from nextrace.adapters.registry import GenericCliAdapter
 
     adapter = GenericCliAdapter(
         tool_id="katana",

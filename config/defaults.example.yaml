@@ -5,7 +5,7 @@ app:
   auto_resume_active_jobs: false
 
 storage:
-  database_name: boundaryx.sqlite3
+  database_name: nextrace.sqlite3
   backup_before_migration: true
   log_rotation_mb: 10
   log_retained_files: 5

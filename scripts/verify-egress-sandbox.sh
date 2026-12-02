@@ -12,9 +12,9 @@ command -v systemd-run >/dev/null || { echo "missing: systemd-run" >&2; exit 1; 
 sudo -n systemd-run --wait --pipe --collect \
   -p IPAddressDeny=any /bin/true
 
-PYTHONPATH="$ENGINE_DIR" BOUNDARYX_EGRESS_BACKEND=systemd \
+PYTHONPATH="$ENGINE_DIR" NEXTRACE_EGRESS_BACKEND=systemd \
   python3 - <<'PY'
-from boundaryx.security.egress import NetworkEgressPolicy
+from nextrace.security.egress import NetworkEgressPolicy
 
 decision = NetworkEgressPolicy().evaluate("active_http")
 print(decision.reason)

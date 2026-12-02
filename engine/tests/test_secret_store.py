@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from boundaryx.security.secrets import SecretStore
+from nextrace.security.secrets import SecretStore
 
 
 def test_secret_store_round_trip_with_protected_file_fallback(tmp_path: Path, monkeypatch):
@@ -31,6 +31,6 @@ def test_corrupt_vault_is_never_silently_overwritten(tmp_path: Path, monkeypatch
 
 def test_require_os_keyring_fails_closed_when_unavailable(tmp_path: Path, monkeypatch):
     monkeypatch.setitem(sys.modules, "keyring", None)
-    monkeypatch.setenv("BOUNDARYX_REQUIRE_OS_KEYRING", "1")
+    monkeypatch.setenv("NEXTRACE_REQUIRE_OS_KEYRING", "1")
     with pytest.raises(RuntimeError, match="no working OS keyring"):
         SecretStore(tmp_path)

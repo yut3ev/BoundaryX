@@ -1,16 +1,16 @@
-# NexTrace — Pre-Release Technical Audit & Verification Report
+# NEXTRACE — Pre-Release Technical Audit & Verification Report
 
 **Document Version:** 1.0.0-RC1<br/>
 **Audit Date:** October 16, 2026<br/>
 **Auditor:** Senior Release Engineer & Systems Hardening Lead<br/>
-**Target Repository:** `https://github.com/yut3ev/NexTrace.git`<br/>
+**Target Repository:** `https://github.com/yut3ev/NEXTRACE.git`<br/>
 **Primary Branch:** `main`
 
 ---
 
 ## 1. Executive Summary & Release Verdict
 
-NexTrace underwent a rigorous pre-release security, architectural, and cross-platform verification pass. All 5 core product stages (Core Scope Engine, Reconnaissance & Toolchain, Optional Gemini Analyst, Findings & Multi-Format Reporting, and Packaging/Release Pipeline) were audited against the technical specification.
+NEXTRACE underwent a rigorous pre-release security, architectural, and cross-platform verification pass. All 5 core product stages (Core Scope Engine, Reconnaissance & Toolchain, Optional Gemini Analyst, Findings & Multi-Format Reporting, and Packaging/Release Pipeline) were audited against the technical specification.
 
 | Verification Gate | Required Standard | Observed Result | Status |
 | :--- | :--- | :--- | :--- |
@@ -37,7 +37,7 @@ NexTrace underwent a rigorous pre-release security, architectural, and cross-pla
 ### 2.2 Isolated Linux Verification Container
 - **Base Image:** `ubuntu:24.04` (Ubuntu 24.04.5 LTS x86_64)
 - **Python:** 3.12.3 (Clean virtualenv, no host tool leakage)
-- **Git State:** Fresh checkout from local repository into `/tmp/clean-boundaryx`
+- **Git State:** Fresh checkout from local repository into `/tmp/clean-nextrace`
 - **Verification Command:**
   ```bash
   docker run --rm -v "${PWD}:/repo" ubuntu:24.04 bash -c "..."
@@ -48,7 +48,7 @@ NexTrace underwent a rigorous pre-release security, architectural, and cross-pla
 
 ## 3. Scope Boundary Enforcement Audit
 
-Scope enforcement is implemented strictly within the Python engine core (`boundaryx.scope`) and is enforced synchronously by `ScopeGuard` and `HardenedHttpClient` prior to dispatching any network packets:
+Scope enforcement is implemented strictly within the Python engine core (`nextrace.scope`) and is enforced synchronously by `ScopeGuard` and `HardenedHttpClient` prior to dispatching any network packets:
 
 1. **Deceptive Suffix & Prefix Collision:**
    - Targets such as `evil-target.com`, `target.com.attacker.org`, and `target.com-phish.net` are rejected with `ScopeDecision(is_in_scope=False)`.
@@ -82,11 +82,11 @@ A comprehensive multi-vector secret scanning audit was conducted across Git hist
 
 ## 5. Toolchain & Adapter Execution
 
-NexTrace interacts with external tools via strict manifest-driven adapters:
+NEXTRACE interacts with external tools via strict manifest-driven adapters:
 
 1. **Tool Registry (`config/tool-manifest.yaml`):**
    - Declares official upstream repositories, binary names, detection args, and network classification.
-   - **Zero Silent Downloads:** NexTrace never auto-downloads external binaries. Missing tools are flagged with an explicit `is_installed: false` status, directing users to official upstream installation instructions.
+   - **Zero Silent Downloads:** NEXTRACE never auto-downloads external binaries. Missing tools are flagged with an explicit `is_installed: false` status, directing users to official upstream installation instructions.
 2. **Process Supervisor (`ProcessSupervisor`):**
    - Commands are constructed strictly using argv arrays (`List[str]`), completely preventing shell command injection (`shell=False`).
    - Child processes run with scrubbed environments (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `AWS_SECRET_ACCESS_KEY` stripped).
@@ -99,7 +99,7 @@ NexTrace interacts with external tools via strict manifest-driven adapters:
 The AI Analyst is engineered as an optional assistant operating under strict safety bounds:
 
 1. **No-AI Mode:**
-   - When no Gemini key is provided or offline mode is toggled, NexTrace functions completely without cloud connectivity using local rule engines.
+   - When no Gemini key is provided or offline mode is toggled, NEXTRACE functions completely without cloud connectivity using local rule engines.
 2. **Explicit Consent & Redacted Context:**
    - The UI presents a dedicated review modal displaying the exact scrubbed payload before any request is dispatched to Google Gemini APIs.
 3. **Prompt Injection & Untrusted Data Boundaries:**
@@ -124,9 +124,9 @@ The AI Analyst is engineered as an optional assistant operating under strict saf
 
 | Defect ID | Description | Resolution | Regression Test |
 | :--- | :--- | :--- | :--- |
-| **DEF-01** | `.gitignore` rule `secrets.*` inadvertently matched `boundaryx/security/secrets.py` | Refined `.gitignore` to target `secrets.json`, `secrets.yaml`, and explicitly whitelist `!**/secrets.py`. | Confirmed via `git status --ignored` |
+| **DEF-01** | `.gitignore` rule `secrets.*` inadvertently matched `nextrace/security/secrets.py` | Refined `.gitignore` to target `secrets.json`, `secrets.yaml`, and explicitly whitelist `!**/secrets.py`. | Confirmed via `git status --ignored` |
 | **DEF-02** | Userinfo (`@`) in target URLs was not fully rejected before URL splitting | Updated `canonicalizer.py` to inspect netloc and authority, raising `ScopeCanonicalizationError`. | Added in `test_scope_security_deep.py` |
-| **DEF-03** | Missing `HardenedHttpClient` in engine package | Implemented `engine/boundaryx/http/client.py` with redirect-hop ScopeGuard enforcement. | Added in `test_scope_security_deep.py` |
+| **DEF-03** | Missing `HardenedHttpClient` in engine package | Implemented `engine/nextrace/http/client.py` with redirect-hop ScopeGuard enforcement. | Added in `test_scope_security_deep.py` |
 | **DEF-04** | TypeScript strict checks failed on unused imports in 10 desktop views | Cleaned up all unused imports and connected props to header views. | Verified with `npm run build` |
 | **DEF-05** | Missing committed `package-lock.json` for frontend reproducibility | Ran `npm install` and committed deterministic `package-lock.json`. | Verified in `apps/desktop/` |
 

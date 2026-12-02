@@ -1,16 +1,16 @@
 [package]
-name = "boundaryx-desktop"
+name = "nextrace-desktop"
 version = "0.1.1"
-description = "BoundaryX Security Research Desktop Workbench"
-authors = ["BoundaryX Contributors"]
+description = "NEXTRACE Security Research Desktop Workbench"
+authors = ["NEXTRACE Contributors"]
 edition = "2021"
 
 [lib]
-name = "boundaryx_desktop"
+name = "nextrace_desktop"
 path = "src/lib.rs"
 
 [[bin]]
-name = "boundaryx-desktop"
+name = "nextrace-desktop"
 path = "src/main.rs"
 
 [build-dependencies]

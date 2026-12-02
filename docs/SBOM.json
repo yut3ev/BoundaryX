@@ -1,11 +1,11 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:boundaryx-0.1.1-sbom",
+  "serialNumber": "urn:uuid:nextrace-0.1.1-sbom",
   "version": 1,
   "metadata": {
     "component": {
-      "name": "boundaryx",
+      "name": "nextrace",
       "version": "0.1.1",
       "type": "application",
       "licenses": [
@@ -20,7 +20,7 @@
   },
   "components": [
     {
-      "name": "boundaryx-engine",
+      "name": "nextrace-engine",
       "version": "0.1.1",
       "type": "application",
       "licenses": [
@@ -30,10 +30,10 @@
           }
         }
       ],
-      "description": "BoundaryX Security Engine Sidecar"
+      "description": "NEXTRACE Security Engine Sidecar"
     },
     {
-      "name": "boundaryx-desktop",
+      "name": "nextrace-desktop",
       "version": "0.1.1",
       "type": "application",
       "licenses": [
@@ -43,7 +43,7 @@
           }
         }
       ],
-      "description": "BoundaryX Desktop UI & Tauri Supervisor"
+      "description": "NEXTRACE Desktop UI & Tauri Supervisor"
     },
     {
       "name": "altgraph",

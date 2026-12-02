@@ -4,12 +4,12 @@ import os
 import tempfile
 from uuid import uuid4
 
-from boundaryx.domain.findings.models import FindingSeverity
-from boundaryx.domain.identities.models import RoleType
-from boundaryx.domain.policies.models import ExpectedDecision, PolicyAction
-from boundaryx.domain.relationships.graph import AuthorizationGraph, NodeType
-from boundaryx.domain.relationships.models import RelationshipConfidence, RelationshipType
-from boundaryx.domain.resources.models import ResourceType, SensitivityLevel
+from nextrace.domain.findings.models import FindingSeverity
+from nextrace.domain.identities.models import RoleType
+from nextrace.domain.policies.models import ExpectedDecision, PolicyAction
+from nextrace.domain.relationships.graph import AuthorizationGraph, NodeType
+from nextrace.domain.relationships.models import RelationshipConfidence, RelationshipType
+from nextrace.domain.resources.models import ResourceType, SensitivityLevel
 
 
 def test_authorization_graph_nodes_and_relationships() -> None:
@@ -241,7 +241,7 @@ def test_export_svg_and_png() -> None:
         with open(res_svg, encoding="utf-8") as f:
             content = f.read()
             assert "<svg" in content
-            assert "BoundaryX Authorization Relationship Graph" in content
+            assert "NEXTRACE Authorization Relationship Graph" in content
             assert "Export Asset" in content
 
         res_png = g.export_png(png_path)

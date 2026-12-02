@@ -7,13 +7,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from boundaryx.application.analysis.service import AnalysisService
-from boundaryx.domain.identities.models import RoleType
-from boundaryx.domain.policies.engine import PolicyEngine
-from boundaryx.domain.policies.models import ExpectedDecision, Policy, PolicyAction, ResourceSelector, SubjectSelector
-from boundaryx.domain.resources.models import ResourceType
-from boundaryx.infrastructure.database.base import Base
-from boundaryx.infrastructure.database.models import (
+from nextrace.application.analysis.service import AnalysisService
+from nextrace.domain.identities.models import RoleType
+from nextrace.domain.policies.engine import PolicyEngine
+from nextrace.domain.policies.models import ExpectedDecision, Policy, PolicyAction, ResourceSelector, SubjectSelector
+from nextrace.domain.resources.models import ResourceType
+from nextrace.infrastructure.database.base import Base
+from nextrace.infrastructure.database.models import (
     FindingModel,
     IdentityModel,
     ProjectModel,

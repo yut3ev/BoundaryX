@@ -128,13 +128,13 @@ class IPCClient {
   async subscribeToJobEvents(handler: (event: JobLiveEvent) => void): Promise<() => void> {
     if (!this.isTauriAvailable()) return () => undefined;
     const { listen } = await import("@tauri-apps/api/event");
-    const unlisten = await listen<JobLiveEvent>("boundaryx://job-event", (event) => handler(event.payload));
+    const unlisten = await listen<JobLiveEvent>("nextrace://job-event", (event) => handler(event.payload));
     return unlisten;
   }
 
   private mockDispatcher<T>(command: string, payload: Record<string, any>): T {
     // In-memory/localStorage mock when previewing in browser
-    const storageKey = `boundaryx_mock_${command.split(".")[0]}`;
+    const storageKey = `nextrace_mock_${command.split(".")[0]}`;
     const raw = localStorage.getItem(storageKey);
     let items: any[] = raw ? JSON.parse(raw) : [];
 
@@ -160,7 +160,7 @@ class IPCClient {
 
     if (command === "jobs.list_events") {
       // Event fixtures are opt-in browser-preview data, separate from the jobs collection.
-      const events = JSON.parse(localStorage.getItem("boundaryx_mock_job_events") || "[]");
+      const events = JSON.parse(localStorage.getItem("nextrace_mock_job_events") || "[]");
       return events.filter((event: any) => event.job_id === payload.job_id) as unknown as T;
     }
 
@@ -178,12 +178,12 @@ class IPCClient {
     }
 
     if (command === "scope.list") {
-      const rules = JSON.parse(localStorage.getItem("boundaryx_mock_rules") || "[]");
+      const rules = JSON.parse(localStorage.getItem("nextrace_mock_rules") || "[]");
       return rules.filter((r: any) => r.program_id === payload.program_id) as unknown as T;
     }
 
     if (command === "scope.create_rule") {
-      const rules = JSON.parse(localStorage.getItem("boundaryx_mock_rules") || "[]");
+      const rules = JSON.parse(localStorage.getItem("nextrace_mock_rules") || "[]");
       const newRule: ScopeRule = {
         id: `rule-${Date.now()}`,
         program_id: payload.program_id,
@@ -194,7 +194,7 @@ class IPCClient {
         notes: payload.notes,
       };
       rules.push(newRule);
-      localStorage.setItem("boundaryx_mock_rules", JSON.stringify(rules));
+      localStorage.setItem("nextrace_mock_rules", JSON.stringify(rules));
       return newRule as unknown as T;
     }
 

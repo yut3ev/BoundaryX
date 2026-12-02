@@ -1,7 +1,7 @@
 
-from boundaryx.domain.enums import MatcherType, ScopeRuleType, ScopeStatus
-from boundaryx.domain.models import ScopeRule
-from boundaryx.scope.guard import ScopeGuard
+from nextrace.domain.enums import MatcherType, ScopeRuleType, ScopeStatus
+from nextrace.domain.models import ScopeRule
+from nextrace.scope.guard import ScopeGuard
 
 
 def test_scope_guard_exact_matching():

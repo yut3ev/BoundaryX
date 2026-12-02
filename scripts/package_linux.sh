@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo "========================================================"
-echo " BoundaryX Linux x86_64 Build & Packaging Pipeline"
+echo " NEXTRACE Linux x86_64 Build & Packaging Pipeline"
 echo "========================================================"
 
 # Check prerequisites
@@ -15,7 +15,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist-release"
 BINARIES_DIR="$ROOT_DIR/apps/desktop/src-tauri/binaries"
 TARGET_TRIPLE="x86_64-unknown-linux-gnu"
-SIDECAR_BIN="$BINARIES_DIR/boundaryx-engine-$TARGET_TRIPLE"
+SIDECAR_BIN="$BINARIES_DIR/nextrace-engine-$TARGET_TRIPLE"
 
 mkdir -p "$DIST_DIR" "$BINARIES_DIR"
 
@@ -31,7 +31,7 @@ echo "[2/6] Running Engine automated test suite..."
 python3 -m pytest tests/ -v --tb=short
 
 echo "[3/6] Compiling standalone Python engine sidecar binary..."
-python3 "$ROOT_DIR/scripts/build_engine.py" --target "boundaryx-engine-$TARGET_TRIPLE"
+python3 "$ROOT_DIR/scripts/build_engine.py" --target "nextrace-engine-$TARGET_TRIPLE"
 chmod +x "$SIDECAR_BIN"
 echo "[+] Sidecar verified at: $SIDECAR_BIN"
 

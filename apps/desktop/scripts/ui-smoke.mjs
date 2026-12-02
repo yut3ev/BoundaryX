@@ -1,8 +1,8 @@
 import { chromium } from "playwright";
 import fs from "node:fs/promises";
 
-const baseURL = process.env.BOUNDARYX_BASE_URL || "http://127.0.0.1:4173";
-const output = process.env.BOUNDARYX_SCREENSHOT_DIR || "artifacts/ui";
+const baseURL = process.env.NEXTRACE_BASE_URL || "http://127.0.0.1:4173";
+const output = process.env.NEXTRACE_SCREENSHOT_DIR || "artifacts/ui";
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const errors = [];
@@ -31,7 +31,7 @@ try {
     await page.locator(".overview-hero").waitFor();
     await page.getByText("WORKSPACE NOTE", { exact: true }).waitFor();
     await page.locator(".hero-emblem img").waitFor({ state: "attached" });
-    if (await page.locator(".hero-emblem img").evaluate((image) => image.naturalWidth) < 1) throw new Error("NexTrace emblem failed to load");
+    if (await page.locator(".hero-emblem img").evaluate((image) => image.naturalWidth) < 1) throw new Error("NEXTRACE emblem failed to load");
     const navButtons = page.locator("aside.sidebar nav button");
     const count = await navButtons.count();
     if (count !== pages.length) throw new Error(`Expected ${pages.length} navigation items, got ${count}`);
@@ -63,12 +63,12 @@ try {
   const functionalPage = await browser.newPage({ acceptDownloads: true });
   functionalPage.on("pageerror", (error) => errors.push("[functional] " + error.message));
   await functionalPage.addInitScript(() => {
-    localStorage.setItem("boundaryx_mock_programs", JSON.stringify([{
+    localStorage.setItem("nextrace_mock_programs", JSON.stringify([{
       id: "smoke-program",
       name: "Smoke Test Program",
       created_at: new Date().toISOString()
     }]));
-    localStorage.setItem("boundaryx_mock_assets", JSON.stringify([
+    localStorage.setItem("nextrace_mock_assets", JSON.stringify([
       {
         id: "smoke-asset-1", program_id: "smoke-program", asset_type: "url",
         canonical_value: "https://portal.example.com", display_value: "portal.example.com",
@@ -80,11 +80,11 @@ try {
         scope_status: "in_scope", importance: 3, created_at: new Date().toISOString()
       }
     ]));
-    localStorage.setItem("boundaryx_mock_jobs", JSON.stringify([{
+    localStorage.setItem("nextrace_mock_jobs", JSON.stringify([{
       id: "smoke-running-job", program_id: "smoke-program", job_type: "passive_discovery", status: "running",
       created_at: new Date().toISOString(), summary_json: { discovered_count: 0 }
     }]));
-    localStorage.setItem("boundaryx_mock_job_events", JSON.stringify([
+    localStorage.setItem("nextrace_mock_job_events", JSON.stringify([
       {
         id: "smoke-job-event-1", job_id: "smoke-running-job", timestamp: new Date().toISOString(),
         level: "info", event_type: "SCOPE_VALIDATION",
@@ -98,7 +98,7 @@ try {
         details_redacted_json: { rejected_targets: 1 }
       }
     ]));
-    localStorage.setItem("boundaryx_mock_findings", JSON.stringify([{
+    localStorage.setItem("nextrace_mock_findings", JSON.stringify([{
       id: "smoke-finding",
       program_id: "smoke-program",
       title: '=HYPERLINK("https://attacker.example","click")',

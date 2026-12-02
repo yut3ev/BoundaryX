@@ -1,15 +1,15 @@
-"""Widget tests for BoundaryX modal dialogs."""
+"""Widget tests for NEXTRACE modal dialogs."""
 
 from __future__ import annotations
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from boundaryx.domain.identities.models import RoleType
-from boundaryx.domain.policies.models import ExpectedDecision, PolicyAction
-from boundaryx.domain.resources.models import ResourceType
-from boundaryx.security.scope import ScopeManager, ScopeRule
-from boundaryx.ui.dialogs import (
+from nextrace.domain.identities.models import RoleType
+from nextrace.domain.policies.models import ExpectedDecision, PolicyAction
+from nextrace.domain.resources.models import ResourceType
+from nextrace.security.scope import ScopeManager, ScopeRule
+from nextrace.ui.dialogs import (
     IdentityDialog,
     PolicyDialog,
     ProjectDialog,

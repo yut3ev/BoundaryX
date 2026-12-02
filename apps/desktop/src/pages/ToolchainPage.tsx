@@ -36,7 +36,7 @@ export const ToolchainPage: React.FC = () => {
         <div>
           <h2 style={{ fontSize: "1.4rem", fontWeight: 700 }}>Toolchain & External Registry</h2>
           <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem" }}>
-            Modular integrations via ToolAdapter. NexTrace never downloads or runs install scripts silently.
+            Modular integrations via ToolAdapter. NEXTRACE never downloads or runs install scripts silently.
           </p>
         </div>
         <button className="btn btn-secondary" onClick={loadTools}>

@@ -2,7 +2,7 @@
 
 from uuid import uuid4
 
-from boundaryx.application.testing.models import (
+from nextrace.application.testing.models import (
     ExecutionMode,
     RequestTemplate,
     TestCaseDefinition,

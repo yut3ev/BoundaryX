@@ -1,1 +1,1 @@
-"""GUI and worker tests for BoundaryX."""
+"""GUI and worker tests for NEXTRACE."""

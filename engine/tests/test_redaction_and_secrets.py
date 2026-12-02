@@ -1,8 +1,8 @@
 from pathlib import Path
 import tempfile
 
-from boundaryx.security.redaction import RedactionEngine
-from boundaryx.security.secrets import SecretStore
+from nextrace.security.redaction import RedactionEngine
+from nextrace.security.secrets import SecretStore
 
 
 def test_redaction_engine_headers():

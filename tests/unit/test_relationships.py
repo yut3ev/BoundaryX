@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from boundaryx.domain.relationships.models import (
+from nextrace.domain.relationships.models import (
     Relationship,
     RelationshipConfidence,
     RelationshipType,

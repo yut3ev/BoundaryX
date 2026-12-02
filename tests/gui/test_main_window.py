@@ -3,10 +3,10 @@
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from boundaryx.config.settings import AppSettings
-from boundaryx.infrastructure.database.manager import DatabaseManager
-from boundaryx.ui.resources.themes import get_current_theme
-from boundaryx.ui.windows.main_window import MainWindow
+from nextrace.config.settings import AppSettings
+from nextrace.infrastructure.database.manager import DatabaseManager
+from nextrace.ui.resources.themes import get_current_theme
+from nextrace.ui.windows.main_window import MainWindow
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def db_manager(app_settings):
 def test_main_window_instantiation(qapp: QApplication, db_manager: DatabaseManager, app_settings: AppSettings):
     window = MainWindow(db_manager=db_manager, settings=app_settings)
     assert window is not None
-    assert "BoundaryX" in window.windowTitle()
+    assert "NEXTRACE" in window.windowTitle()
 
     # Check that navigation items exist
     assert window._nav_buttons

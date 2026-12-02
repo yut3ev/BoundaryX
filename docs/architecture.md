@@ -1,4 +1,4 @@
-# Architecture — NexTrace
+# Architecture — NEXTRACE
 
 ## 1. Layers
 
@@ -33,7 +33,7 @@ Optional network service. Business logic sends only a sanitized, selected contex
 ## 2. IPC design
 
 Prefer a local process protocol rather than exposing a network API:
-- Rust launches bundled `boundaryx-engine` sidecar using Tauri's supported sidecar mechanism or a tightly supervised child process.
+- Rust launches bundled `nextrace-engine` sidecar using Tauri's supported sidecar mechanism or a tightly supervised child process.
 - Requests/responses are newline-delimited JSON with `protocol_version`, `request_id`, `command`, `payload`; progress events contain `event_id`, `job_id`, `type`, `payload`, `timestamp`.
 - stdout is reserved for protocol JSON only; logs go to stderr and rotating local logs.
 - Maximum message sizes, schema validation and command allowlist are mandatory.

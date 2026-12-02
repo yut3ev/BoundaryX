@@ -4,17 +4,17 @@ import tempfile
 
 import pytest
 
-from boundaryx.domain.enums import JobStatus, JobType
-from boundaryx.domain.models import Finding, Job, Program
-from boundaryx.ipc.dispatcher import CommandDispatcher
-from boundaryx.ipc.protocol import (
+from nextrace.domain.enums import JobStatus, JobType
+from nextrace.domain.models import Finding, Job, Program
+from nextrace.ipc.dispatcher import CommandDispatcher
+from nextrace.ipc.protocol import (
     MAX_PAYLOAD_BYTES,
     IPCError,
     parse_ipc_line,
 )
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import (
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import (
     AssetRepository,
     AuditRepository,
     FindingRepository,

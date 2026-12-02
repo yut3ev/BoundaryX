@@ -1,6 +1,6 @@
 """Unit tests for NormalizationEngine and NormalizationConfig."""
 
-from boundaryx.application.analysis.normalization import NormalizationConfig, NormalizationEngine
+from nextrace.application.analysis.normalization import NormalizationConfig, NormalizationEngine
 
 
 def test_normalize_json_sorting() -> None:

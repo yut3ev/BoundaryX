@@ -1,11 +1,11 @@
 import pytest
 
-from boundaryx.ai.citation_validator import CitationValidator
-from boundaryx.ai.consent_pipeline import ConsentPipeline
-from boundaryx.ai.mock_provider import MockAIProvider
-from boundaryx.ai.provider import AnalysisRequest
-from boundaryx.ai.schemas import AnalysisOutput, FactItem
-from boundaryx.domain.enums import AnalysisType
+from nextrace.ai.citation_validator import CitationValidator
+from nextrace.ai.consent_pipeline import ConsentPipeline
+from nextrace.ai.mock_provider import MockAIProvider
+from nextrace.ai.provider import AnalysisRequest
+from nextrace.ai.schemas import AnalysisOutput, FactItem
+from nextrace.domain.enums import AnalysisType
 
 
 def test_mock_provider_success():

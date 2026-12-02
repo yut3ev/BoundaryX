@@ -1,4 +1,4 @@
--- Migration 001: Initial BoundaryX Schema
+-- Migration 001: Initial NEXTRACE Schema
 
 CREATE TABLE IF NOT EXISTS _schema_migrations (
     version INTEGER PRIMARY KEY,

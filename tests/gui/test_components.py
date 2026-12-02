@@ -1,4 +1,4 @@
-"""Unit and widget tests for BoundaryX base UI components."""
+"""Unit and widget tests for NEXTRACE base UI components."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
-from boundaryx.domain.findings.models import FindingSeverity, FindingStatus
-from boundaryx.domain.policies.models import ExpectedDecision
-from boundaryx.ui.components import (
+from nextrace.domain.findings.models import FindingSeverity, FindingStatus
+from nextrace.domain.policies.models import ExpectedDecision
+from nextrace.ui.components import (
     EmptyStateWidget,
     HttpViewer,
     SearchFilterBar,

@@ -2,7 +2,7 @@
 
 from uuid import UUID, uuid4
 
-from boundaryx.domain.identities.models import (
+from nextrace.domain.identities.models import (
     AuthenticationProfile,
     AuthMethod,
     Identity,

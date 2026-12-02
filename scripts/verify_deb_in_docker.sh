@@ -2,14 +2,14 @@
 set -euo pipefail
 
 echo "========================================================"
-echo "      BoundaryX DEB Package Verification in Docker       "
+echo "      NEXTRACE DEB Package Verification in Docker       "
 echo "========================================================"
 
 EXPECTED_SHA256="dc4d9f1fca2e2a4c9775abf10c0516bcdf47bb9a21dba814ee95ad63ab05f058"
-DEB_URL="https://github.com/yut3ev/NexTrace/releases/download/v0.1.1/BoundaryX_0.1.0_amd64.deb"
-DEB_FILE="/tmp/BoundaryX_0.1.0_amd64.deb"
+DEB_URL="https://github.com/yut3ev/NEXTRACE/releases/download/v0.1.1/NEXTRACE_0.1.0_amd64.deb"
+DEB_FILE="/tmp/NEXTRACE_0.1.0_amd64.deb"
 if [ -d "/workspace" ]; then
-    DEB_FILE="/workspace/BoundaryX_0.1.0_amd64.deb"
+    DEB_FILE="/workspace/NEXTRACE_0.1.0_amd64.deb"
 fi
 
 echo "[1/5] Installing base download tools (curl, ca-certificates)..."
@@ -39,15 +39,15 @@ apt-get update -qq
 apt-get install -y -qq "$DEB_FILE"
 
 echo "[4/5] Locating installed files..."
-which boundaryx-desktop
-ls -la /usr/bin/boundaryx-desktop
+which nextrace-desktop
+ls -la /usr/bin/nextrace-desktop
 
 # Find the installed sidecar engine
-ENGINE_BIN=$(find /usr -name "boundaryx-engine" -type f 2>/dev/null | head -n 1)
+ENGINE_BIN=$(find /usr -name "nextrace-engine" -type f 2>/dev/null | head -n 1)
 if [ -z "$ENGINE_BIN" ]; then
     echo "[-] Searching package contents for engine..."
-    dpkg -L boundaryx-desktop
-    echo "[-] FATAL: boundaryx-engine not found in package!"
+    dpkg -L nextrace-desktop
+    echo "[-] FATAL: nextrace-engine not found in package!"
     exit 1
 fi
 echo "[+] Found bundled engine at: $ENGINE_BIN"

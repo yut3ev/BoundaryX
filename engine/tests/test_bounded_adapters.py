@@ -1,8 +1,8 @@
 import pytest
 
-from boundaryx.adapters.ffuf import FfufAdapter
-from boundaryx.adapters.katana import KatanaAdapter
-from boundaryx.adapters.nuclei import NucleiAdapter
+from nextrace.adapters.ffuf import FfufAdapter
+from nextrace.adapters.katana import KatanaAdapter
+from nextrace.adapters.nuclei import NucleiAdapter
 
 
 def test_katana_builds_bounded_crawl_argv_and_parses_endpoints():

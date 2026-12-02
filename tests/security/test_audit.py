@@ -10,8 +10,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from boundaryx.infrastructure.database.base import Base
-from boundaryx.security.audit import (
+from nextrace.infrastructure.database.base import Base
+from nextrace.security.audit import (
     BACKUP_CREATED,
     BACKUP_RESTORED,
     CREDENTIAL_CHANGED,

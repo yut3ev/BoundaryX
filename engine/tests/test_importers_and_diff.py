@@ -1,15 +1,15 @@
 from pathlib import Path
 import tempfile
 
-from boundaryx.domain.diff import calculate_asset_diff
-from boundaryx.domain.enums import AssetType, MatcherType, ScopeRuleType
-from boundaryx.domain.models import Asset, Program, ScopeRule
-from boundaryx.http.har_importer import HarImporter
-from boundaryx.http.openapi_importer import OpenAPIImporter
-from boundaryx.scope.guard import ScopeGuard
-from boundaryx.storage.database import Database
-from boundaryx.storage.migrations import MigrationRunner
-from boundaryx.storage.repositories import AssetRepository, ProgramRepository
+from nextrace.domain.diff import calculate_asset_diff
+from nextrace.domain.enums import AssetType, MatcherType, ScopeRuleType
+from nextrace.domain.models import Asset, Program, ScopeRule
+from nextrace.http.har_importer import HarImporter
+from nextrace.http.openapi_importer import OpenAPIImporter
+from nextrace.scope.guard import ScopeGuard
+from nextrace.storage.database import Database
+from nextrace.storage.migrations import MigrationRunner
+from nextrace.storage.repositories import AssetRepository, ProgramRepository
 
 
 def test_har_importer_and_redaction():
